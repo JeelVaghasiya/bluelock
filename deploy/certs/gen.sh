@@ -1,5 +1,5 @@
 #!/bin/sh
-# Demo PKI for TrustLine. Runs in the alpine `certgen` container or in Git Bash.
+# Demo PKI for BlueLock. Runs in the alpine `certgen` container or in Git Bash.
 #   out/ca/{ca.crt,ca.key}            root CA (key mounted ONLY into control)
 #   out/ca.crt                        CA cert distributed to every party
 #   out/servers/<name>/server.{crt,key}

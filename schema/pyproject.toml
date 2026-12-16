@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "trustline-schema"
 version = "2.0.0"
-description = "VaxLine wire schema vaxline.v1 - the strict allow-list shared by edge collector and regional control room"
+description = "BlueLock wire schema vaxline.v1 - the strict allow-list shared by edge collector and regional control room"
 requires-python = ">=3.12"
 dependencies = ["pydantic==2.14.4", "uuid6==2025.0.1"]
 

@@ -37,7 +37,7 @@ function Logo({ collapsed }: { collapsed: boolean }) {
         <path d="M6 17h20" stroke="white" strokeWidth="3" strokeLinecap="round" />
         <path d="M16 7v18" stroke="#fbbf24" strokeWidth="3" strokeLinecap="round" />
       </svg>
-      {!collapsed && <span className="text-[15px] font-bold tracking-tight text-white">VaxLine</span>}
+      {!collapsed && <span className="text-[15px] font-bold tracking-tight text-white">BlueLock</span>}
     </div>
   );
 }
@@ -140,7 +140,7 @@ function TopBar() {
         <Boxes size={15} className="text-t3" />
         <span className="text-t3">{me?.tenant_name ?? me?.tenant ?? "…"}</span>
         <span className="text-t3">/</span>
-        <span className="truncate font-semibold">{TITLES[base] ?? (base === "/incidents" ? "Incidents" : "VaxLine")}</span>
+        <span className="truncate font-semibold">{TITLES[base] ?? (base === "/incidents" ? "Incidents" : "BlueLock")}</span>
       </div>
       <div className="ml-auto flex items-center gap-2">
         {isMock() && <span className="rounded-full bg-boundary/15 px-2.5 py-1 text-[11px] font-semibold text-boundary">DEMO DATA</span>}

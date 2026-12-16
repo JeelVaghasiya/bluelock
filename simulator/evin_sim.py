@@ -1,4 +1,4 @@
-"""VaxLine eVIN Cold-Chain & Network Simulator (simulator/evin_sim.py).
+"""BlueLock eVIN Cold-Chain & Network Simulator (simulator/evin_sim.py).
 
 Generates realistic Tier 1 eVIN telemetry (ILR temperatures +2..+8°C, deep freezers -25..-15°C,
 compressor duty cycle, door-open seconds, mains grid power, inverter battery %, cellular modem RSSI,
@@ -72,7 +72,7 @@ def _trigger_collector_outage(seconds: int) -> bool:
 
 @app.post("/evin/inject")
 def evin_inject(req: EvinInjectRequest) -> dict:
-    """One-click eVIN fault injection endpoint supporting all VaxLine cold-chain scenarios."""
+    """One-click eVIN fault injection endpoint supporting all BlueLock cold-chain scenarios."""
     if req.kind not in CATALOGUE:
         raise HTTPException(400, f"unknown fault kind {req.kind!r}; expected one of {sorted(EVIN_SCENARIOS)}")
     res = do_inject(

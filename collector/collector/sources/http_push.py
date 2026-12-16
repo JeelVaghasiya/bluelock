@@ -12,7 +12,7 @@ from .organiser import OrganiserSource
 
 
 def build_app(emit: Callable[[RawEvent], None], organiser: OrganiserSource) -> FastAPI:
-    app = FastAPI(title="VaxLine collector ingress", docs_url=None, redoc_url=None)
+    app = FastAPI(title="BlueLock collector ingress", docs_url=None, redoc_url=None)
 
     @app.post("/v1/push")
     async def push(req: Request):

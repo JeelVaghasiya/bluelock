@@ -1,4 +1,4 @@
-"""TrustLine AI Investigator - an SRE agent over METADATA ONLY.
+"""BlueLock AI Investigator - an SRE agent over METADATA ONLY.
 
 The agent reads an incident's evidence through three read-only tools (incident context, topology,
 playbook rule), writes a plain-English diagnosis that cites the exact signals, z-scores and
@@ -44,7 +44,7 @@ GEMINI_TIMEOUT_S = float(os.environ.get("GEMINI_TIMEOUT_S", "20"))
 GEMINI_THINKING = os.environ.get("GEMINI_THINKING", "low")  # thinkingLevel; empty = model default
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
-SYSTEM_PROMPT = """You are the VaxLine AI Investigator, an autonomous eVIN Cold-Chain & Network AIOps assistant inside a metadata-only state vaccine control room.
+SYSTEM_PROMPT = """You are the BlueLock AI Investigator, an autonomous eVIN Cold-Chain & Network AIOps assistant inside a metadata-only state vaccine control room.
 
 Your job: investigate one correlated cold-chain or backhaul incident, explain in plain English for state/district cold-chain officers what is happening and why, and recommend at most one policy-bounded civic playbook action.
 

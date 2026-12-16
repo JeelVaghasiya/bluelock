@@ -1,4 +1,4 @@
-# VaxLine eVIN Cold-Chain & Network Health Thresholds (Four-state model: Excellent, Good, Fair, Poor).
+# BlueLock eVIN Cold-Chain & Network Health Thresholds (Four-state model: Excellent, Good, Fair, Poor).
 # Two-sided thermal bands use min_excellent / min_good / min_fair alongside excellent / good / fair.
 # `lower_is_worse: true` flips single-sided comparisons (e.g. inverter_battery_pct, modem_rssi_dbm, grid_power_up).
 version: 2

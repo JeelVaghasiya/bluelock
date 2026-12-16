@@ -24,7 +24,7 @@ from .logs import SECRETS
 COLLECTOR_LOCAL = os.environ.get("COLLECTOR_LOCAL", "http://127.0.0.1:9090")
 
 # ---------------------------------------------------------------- scenario metadata for the UI
-# kind -> (category, title, what you should see in VaxLine)
+# kind -> (category, title, what you should see in BlueLock)
 META: dict[str, tuple[str, str, str]] = {
     "feeder_power_drop": ("Cold-Chain Power", "Substation Feeder B drop", "4 CCPs on Feeder B lose grid power, inverter batteries drain, and ILRs warm gradually. ONE correlated incident rooted at substation_feeder_b. Playbook: dispatch_mobile_cold_box."),
     "cellular_blackout": ("Cellular Backhaul", "Cell Tower Block-C blackout", "WAN packet loss spikes and heartbeats go stale across 3 CCPs. Tier 1 buffers 10s windows in SQLite outbox and replays oldest-first upon reconnect with 0 duplicates. Playbook: alert_telecom_apn_failover."),

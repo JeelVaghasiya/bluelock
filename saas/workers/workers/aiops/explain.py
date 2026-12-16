@@ -1,4 +1,4 @@
-"""L5 - evidence-backed explanation for VaxLine eVIN Cold-Chain & Network AIOps.
+"""L5 - evidence-backed explanation for BlueLock eVIN Cold-Chain & Network AIOps.
 
 Every sentence traces to a playbook rule and observed telemetry signals.
 weight      = |z_i| / sum|z|  (security findings use risk instead of z)

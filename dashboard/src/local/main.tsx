@@ -289,7 +289,7 @@ function App() {
         {isDemo() && <span className="rounded bg-white/25 px-1.5">DEMO DATA</span>}
       </div>
       <header className="flex h-12 shrink-0 items-center gap-4 border-b border-line bg-panel px-4">
-        <span className="text-[15px] font-bold">VaxLine Tier 1 Collector</span>
+        <span className="text-[15px] font-bold">BlueLock Tier 1 Collector</span>
         <nav className="flex gap-1">
           {tabs.map((t) => (
             <button key={t.v} onClick={() => setTab(t.v)} className={cx("inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[12.5px] font-medium", tab === t.v ? "bg-panel-3 text-t1" : "text-t3 hover:text-t1")}>

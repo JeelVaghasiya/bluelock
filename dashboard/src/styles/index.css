@@ -5,7 +5,7 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /* ------------------------------------------------------------------ tokens
-   Original TrustLine palette: teal "trust line" accent, amber boundary, indigo-navy chrome.
+   BlueLock palette: teal security accent, amber boundary, indigo-navy chrome.
    Light canvas by default (like a wall-screen dashboard), dark theme via [data-theme=dark]. */
 :root {
   --bg: #eef1f6;

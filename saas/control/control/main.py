@@ -56,7 +56,7 @@ def enrol_tokens() -> dict[str, str]:
 
 
 # ------------------------------------------------------------------ internal API
-internal = FastAPI(title="VaxLine control (internal)", docs_url=None, redoc_url=None)
+internal = FastAPI(title="BlueLock control (internal)", docs_url=None, redoc_url=None)
 
 
 @internal.get("/internal/registry")
@@ -91,7 +91,7 @@ def health():
 
 
 # ------------------------------------------------------------------ enrolment API (TLS)
-public = FastAPI(title="VaxLine control (enrolment)", docs_url=None, redoc_url=None)
+public = FastAPI(title="BlueLock control (enrolment)", docs_url=None, redoc_url=None)
 
 
 class Enrol(BaseModel):

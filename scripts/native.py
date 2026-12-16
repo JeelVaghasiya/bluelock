@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run TrustLine WITHOUT Docker.
+"""Run BlueLock WITHOUT Docker.
 
   Laptop (Windows/macOS/Linux) = Tier 1 site:   simulator + collector
   Google Colab / Linux VM / a Windows laptop = Tier 2 SaaS: Postgres, NATS, nginx(mTLS), control,
@@ -647,7 +647,7 @@ def cmd_site_pack(a) -> None:
              *(ROOT / "dashboard" / "dist-local").rglob("*"), *(ROOT / "dashboard" / "dist-sim").rglob("*")]
     n = 0
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
-        z.writestr(".env", "# TrustLine SITE secrets (from `native.py site-pack`). Never commit.\n"
+        z.writestr(".env", "# BlueLock SITE secrets (from `native.py site-pack`). Never commit.\n"
                    + "".join(f"{k}={env[k]}\n" for k in SITE_ENV_KEYS if env.get(k)))
         for f in files:
             if f.is_file() and not f.name.endswith(".srl"):

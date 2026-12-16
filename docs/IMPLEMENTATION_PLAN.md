@@ -1,8 +1,8 @@
-# TrustLine: end-to-end implementation plan (CICADA 2K26, 24-hour hackathon)
+# BlueLock: end-to-end implementation plan 
 
 ## 0. Facts that change the plan (read first)
 
-1. **The clock is already running.** It is now Fri 20 Nov 2026, about 19:40 IST. The photo of the evaluation sheet is from 15:41 today and the sheet reads "CICADA 2K26 · 24-HOUR HACKATHON". The example payload in the Phase 2 doc is dated 2026-11-21 09:42 IST. My assumption is that the event started this afternoon and the final demo is Sat afternoon, which leaves **about 18 hours of build time**. The milestones in section B are hours after build start (T0 = 20:00 Fri), with the final demo assumed at T+18 (≈14:00 Sat). Confirm the real checkpoint times (question H1).
+1. **The clock is already running.** It is now Fri 20 Nov 2026, about 19:40 IST. The photo of the evaluation sheet is from 15:41 today and the sheet reads "BlueLock · 24-HOUR HACKATHON". The example payload in the Phase 2 doc is dated 2026-11-21 09:42 IST. My assumption is that the event started this afternoon and the final demo is Sat afternoon, which leaves **about 18 hours of build time**. The milestones in section B are hours after build start (T0 = 20:00 Fri), with the final demo assumed at T+18 (≈14:00 Sat). Confirm the real checkpoint times (question H1).
 2. **The organiser telemetry stream is mandatory** (sheet "Mandatory" row, guide §3). The Phase 2 doc never mentions it. The collector needs a pluggable organiser adapter plus a mapping file, and our simulator becomes the backup source.
 3. **This machine (Windows 11) is missing a lot:** no Docker Desktop, no WSL2, no `gh`, no `make`. It has 7.9 GB RAM and an i5-9300H (8 threads). System Python is 3.14 (3.13 also installed via uv). Node is 24.13.1, OpenSSL 3.5.5 comes with Git Bash, and uv is 0.10.2. Docker plus WSL2 is the first blocker. The full stack of 17 containers needs about 2–2.5 GB, which fits if WSL is capped at 5 GB. PyTorch and Ollama do not fit, so both are cut.
 4. **The GitHub repo `JeelVaghasiya/bluelock` is PUBLIC and EMPTY.** Do not commit `others/`: it holds the organiser's judge guide and a 735 KB research doc.
@@ -10,11 +10,11 @@
 
 ---
 
-## A. What the guide requires, how TrustLine meets it, and the gaps
+## A. What the guide requires, how BlueLock meets it, and the gaps
 
 ### A.1 Phases, marks and what judges check
 
-| Phase (marks) | What judges check (guide plus physical sheet) | TrustLine answer | Evidence to show |
+| Phase (marks) | What judges check (guide plus physical sheet) | BlueLock answer | Evidence to show |
 |---|---|---|---|
 | **1. Problem understanding & ideation (10)** | Why raw data stays local and SaaS gets metadata only. Use cases: infra health, latency/loss, failed logins, fleet health. A prioritised feature list with a minimum viable demo (MVP). What stays local, what is redacted, what is sent. Tenant separation and who sees what. A feasible 24 h scope, roles and simulated-telemetry plan. **Sheet adds Q1 "situation before observability" and Q2 "what you now observe".** | Phase 2 doc covers most of it. Add Q1/Q2 answers, the MVP list and the allow-list field list (`docs/allow-list.md`). | One-page data-flow sketch with the trust boundary. Allow-list field table. Redaction examples. Owner table. |
 | **2. Architecture & technical design (25)** | Two tiers with an authenticated link. Collect→filter/redact→aggregate→analyse→policy→transmit. Allow-listing, secret scrubbing, pseudonymous IDs. Collector auth, TLS, local retention, audit. Telemetry plan for CPU/mem/disk/bandwidth/latency/loss/connectivity. AIOps beyond thresholds, correlation, explanations. Scalability. Global-ready design: regional ingest, residency, UTC, out-of-order, idempotent delivery. **Evidence asked:** diagram with every hop labelled, payload schema and allow-list mechanism, behaviour when SaaS is unreachable plus duplicate avoidance, tenant isolation approach. | Phase 2 doc is strong here. Apply the corrections in A.3 as ADRs in `docs/adr/`. | Diagram H1–H9 (+H2b). Pydantic `extra="forbid"` code. Outbox and three duplicate layers. Row-level security (RLS). |
@@ -683,7 +683,7 @@ mkdir -p "$OUT/ca" "$OUT/servers" "$OUT/collectors" "$OUT/rogue"
 EC="-newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes"
 
 openssl req -x509 $EC -keyout "$OUT/ca/ca.key" -out "$OUT/ca/ca.crt" -days $DAYS \
-  -subj "/CN=TrustLine Demo Root CA/O=trustline" \
+  -subj "/CN=BlueLock Demo Root CA/O=trustline" \
   -addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=critical,keyCertSign,cRLSign"
 cp "$OUT/ca/ca.crt" "$OUT/ca.crt"
 
@@ -1167,7 +1167,7 @@ The SLO page shows p50, p95 and max against the targets, with a hop waterfall: w
 
 ---
 
-## E. Dashboard UI/UX spec (Datadog-inspired, original TrustLine product)
+## E. Dashboard UI/UX spec (Datadog-inspired, original BlueLock product)
 
 ### E.1 Stack and why
 
@@ -1211,7 +1211,7 @@ The palette is deliberately not Datadog purple: a teal "trust line" accent on a 
 - **Type:** Inter Variable 13 px base (Datadog-like density), sizes 11/12/13/14/16/20/28; JetBrains Mono 12 px for IDs, hashes and JSON. Line height 1.4.
 - **Spacing and shape:** 4 px grid, radius 4 (chips), 6 (cards, inputs), 10 (dialogs), table rows 32 px.
 - **Motion:** 120 ms ease-out; live dot pulses at 2 s. Elevation comes from background tone, not shadows.
-- **Logo:** a wordmark "TrustLine" with a glyph of a horizontal line crossing a vertical bar (the boundary), in teal.
+- **Logo:** a wordmark "BlueLock" with a glyph of a horizontal line crossing a vertical bar (the boundary), in teal.
 
 ### E.3 Information architecture (left nav, collapsible 56↔220 px)
 
@@ -1247,9 +1247,9 @@ The bottom of the nav shows user, role and tenant, plus a region badge.
 - **Saved views** in localStorage.
 - **Keyboard:** `/` search, `⌘K` palette, `Esc` closes the panel.
 
-### E.5 What is unique to TrustLine (talking points against Datadog)
+### E.5 What is unique to BlueLock (talking points against Datadog)
 
-1. **Egress Proof panel** at the edge (local, zero-egress), with hash-chain verification and a raw↔clean diff. Datadog's Live Capture uploads pre-redaction data to the SaaS; TrustLine's proof never leaves the site.
+1. **Egress Proof panel** at the edge (local, zero-egress), with hash-chain verification and a raw↔clean diff. Datadog's Live Capture uploads pre-redaction data to the SaaS; BlueLock's proof never leaves the site.
 2. **Provenance chip** on every SaaS datum (`payload 0193a1c2 · seq 18234 · sha 9f3c…`). Clicking it shows the ingest audit, and that hash matches the local panel.
 3. **Pseudonym chips** (`host·9c1e`, role "db") with the tooltip "real name exists only on-site", plus an on-site **Re-identify** page.
 4. **Evidence panel** with signal weights, the confidence formula broken into parts, layers agreeing, the reasoning trace, rejected root-cause hypotheses, and suppressed alerts ("why we did NOT alert": warm-up, persistence, hysteresis).
@@ -1499,7 +1499,7 @@ Keep `docs/qa-cheatsheet.md` with one-line answers to the 12 questions in guide 
 | H10 | Enrolment? | Pre-issued certs first; token+CSR enrolment by G3 if time |
 | H11 | Deployment: local Docker only, or split laptop / cloud? | Local Docker only |
 | H12 | Browser HTTPS? | HTTP on localhost, stated as a limitation |
-| H13 | Branding? | "TrustLine", dark, teal `#14B8A6`, amber boundary, violet redaction; no Datadog purple, logo or feature names |
+| H13 | Branding? | "BlueLock", dark, teal `#14B8A6`, amber boundary, violet redaction; no Datadog purple, logo or feature names |
 | H14 | Cross-platform scripting? | `scripts/tl.py` (stdlib Python) plus POSIX sh executed inside containers; Makefile optional |
 | H15 | Repo visibility and `others/`? | Keep `others/` out of git. Make the repo private during the event if the rules allow, public at submission. |
 | H16 | Approve the ADRs (5 s windows, 1 s batch, fast-path alerts, EventRecord, TopologyRecord, remediation pull)? | Yes; required for the targets and the scenarios |
@@ -1515,4 +1515,4 @@ Keep `docs/qa-cheatsheet.md` with one-line answers to the 12 questions in guide 
 - `G:\Jeel\Desktop\blue_lock\collector\collector\stages\s6_policy.py` and `s7_transmit.py`
 - `G:\Jeel\Desktop\blue_lock\saas\workers\workers\aiops\explain.py` and `dashboard\src\pages\IncidentDetail.tsx`
 
-Source documents: `G:\Jeel\Desktop\blue_lock\others\TrustLine — Phase 2 Architecture Plan.md`, `G:\Jeel\Desktop\blue_lock\others\Smart_Observability_Hackathon_Evaluation_Guide_v8.pdf` (10 pages, extracted via pdftotext), `G:\Jeel\Desktop\blue_lock\others\Datadog Secure AIOps Solution Analysis.md`, `G:\Jeel\Desktop\blue_lock\others\WhatsApp Image 2026-11-20 at 3.41.04 PM.jpeg` (Atria CICADA 2K26 24-hour evaluation sheet).
+Source documents: `G:\Jeel\Desktop\blue_lock\others\BlueLock — Phase 2 Architecture Plan.md`, `G:\Jeel\Desktop\blue_lock\others\Smart_Observability_Hackathon_Evaluation_Guide_v8.pdf` (10 pages, extracted via pdftotext), `G:\Jeel\Desktop\blue_lock\others\Datadog Secure AIOps Solution Analysis.md`, `G:\Jeel\Desktop\blue_lock\others\WhatsApp Image 2026-11-20 at 3.41.04 PM.jpeg` (Atria BlueLock 24-hour evaluation sheet).

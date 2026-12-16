@@ -1,4 +1,4 @@
-"""TrustLine simulator: realistic site telemetry + fault injection API (:8090).
+"""BlueLock simulator: realistic site telemetry + fault injection API (:8090).
 
 Emits every second, per site:
   * JSON lines  -> POST {collector}/v1/push   (metrics, probes, checks, app logs)
@@ -101,7 +101,7 @@ async def lifespan(_app: FastAPI):
     task.cancel()
 
 
-app = FastAPI(title="VaxLine eVIN simulator", lifespan=lifespan)
+app = FastAPI(title="BlueLock eVIN simulator", lifespan=lifespan)
 
 
 class Inject(BaseModel):

@@ -1,4 +1,4 @@
-"""vaxline.v1 - the ONLY shape of data allowed to cross the VaxLine trust boundary (hop H2).
+"""vaxline.v1 - the ONLY shape of data allowed to cross the BlueLock trust boundary (hop H2).
 
 Default-deny: every model forbids unknown fields (extra="forbid"), every identity field
 accepts only a 12-hex HMAC-SHA256 pseudonym, and free text is restricted to a length-capped

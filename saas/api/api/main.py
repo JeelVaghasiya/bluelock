@@ -87,7 +87,7 @@ async def lifespan(_app: FastAPI):
     await REGIONS.close()
 
 
-app = FastAPI(title="VaxLine API", lifespan=lifespan, default_response_class=ORJSONResponse,
+app = FastAPI(title="BlueLock API", lifespan=lifespan, default_response_class=ORJSONResponse,
               docs_url="/api/docs", openapi_url="/api/openapi.json")
 
 

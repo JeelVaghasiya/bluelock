@@ -1,4 +1,4 @@
-# VaxLine Human-Approved Civic Cold-Chain Playbook:
+# BlueLock Human-Approved Civic Cold-Chain Playbook:
 # condition -> action -> rationale -> policy -> rollback.
 # Every action requires human operator (tenant-admin) approval; nothing executes autonomously.
 rules:

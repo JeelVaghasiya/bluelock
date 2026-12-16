@@ -1,4 +1,4 @@
-"""Stage 5 - Analyse at the edge (VaxLine eVIN Cold-Chain & Security L0).
+"""Stage 5 - Analyse at the edge (BlueLock eVIN Cold-Chain & Security L0).
 
 * Fast path (T):
   - Thermal excursion & gradual drift: immediate alert if ilr_temp_c > 8.0°C or < 2.0°C

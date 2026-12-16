@@ -1,12 +1,12 @@
-# VaxLine — Tech Stack & Features Overview
+# BlueLock — Tech Stack & Features Overview
 
-**VaxLine** is a local-first, tamper-evident monitoring and AI operations platform for India's Electronic Vaccine Intelligence Network (eVIN) cold-chain infrastructure. It monitors vaccine refrigerators, freezers, backup power, and cellular links without ever letting patient records, staff identities, or facility credentials leave the clinic.
+**BlueLock** is a local-first, tamper-evident monitoring and AI operations platform for India's Electronic Vaccine Intelligence Network (eVIN) cold-chain infrastructure. It monitors vaccine refrigerators, freezers, backup power, and cellular links without ever letting patient records, staff identities, or facility credentials leave the clinic.
 
 ---
 
 ## 1. Tech Stack (Explained Simply)
 
-VaxLine is split into two parts: an **On-Site Collector** at the vaccine store/clinic, and a **Regional Control Room** in the cloud/data center.
+BlueLock is split into two parts: an **On-Site Collector** at the vaccine store/clinic, and a **Regional Control Room** in the cloud/data center.
 
 ### On-Site Collector (Tier 1 — Inside the Clinic)
 - **Python 3.12+ (`asyncio`) & FastAPI:** The lightweight brain running on a local mini-PC or gateway. It polls sensors and receives logs continuously without blocking, and serves a local web page (`:9090`).

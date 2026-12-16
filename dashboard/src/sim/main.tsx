@@ -203,7 +203,7 @@ function Pipeline({ col, pts, state }: { col?: CollectorStatus; pts: LivePoint[]
         ["buffer", <span className={cx((col?.outbox?.depth ?? 0) > 0 && "text-fair")}>{col?.outbox?.depth ?? 0}</span>],
       ])}
       {pipe(saasOk, outage ? `OUTAGE ${outage}s` : "mTLS 1.3 · metadata", true)}
-      {node(<Cloud size={20} />, "VaxLine Control Room", col?.ingest_base ?? "…", saasOk, [
+      {node(<Cloud size={20} />, "BlueLock Control Room", col?.ingest_base ?? "…", saasOk, [
         ["acked", n0(c.acked ?? 0)],
         ["state", outage ? "simulated outage" : col?.saas?.reachable ? "reachable" : col?.saas?.reachable === false ? "unreachable" : "—"],
       ])}
@@ -251,7 +251,7 @@ function ScenarioCard({ s, active }: { s: Scenario; active?: { remaining_s: numb
       </div>
       <p className="mt-2 text-[12px] leading-snug text-t2">{s.what}</p>
       <div className="mt-2 rounded-md border border-line bg-panel-2 px-2.5 py-1.5 text-[11.5px] leading-snug text-t2">
-        <span className="font-semibold text-t1">Expect in VaxLine: </span>
+        <span className="font-semibold text-t1">Expect in BlueLock: </span>
         {s.expect}
       </div>
       <div className="mt-auto space-y-2 pt-3">
@@ -825,7 +825,7 @@ function App() {
       </div>
       <header className="flex h-12 shrink-0 items-center gap-4 border-b border-line bg-panel px-4">
         <span className="inline-flex items-center gap-2 text-[15px] font-bold">
-          <FlaskConical size={18} className="text-redact" /> TrustLine Lab
+          <FlaskConical size={18} className="text-redact" /> BlueLock Lab
         </span>
         <nav className="flex gap-1">
           {tabs.map((t) => (

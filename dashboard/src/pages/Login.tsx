@@ -44,7 +44,7 @@ export default function Login() {
               <path d="M6 17h20" stroke="white" strokeWidth="3" strokeLinecap="round" />
               <path d="M16 7v18" stroke="#fbbf24" strokeWidth="3" strokeLinecap="round" />
             </svg>
-            <span className="text-xl font-bold tracking-tight">VaxLine</span>
+            <span className="text-xl font-bold tracking-tight">BlueLock</span>
           </div>
           <div className="max-w-xl">
             <h1 className="text-[40px] leading-[1.1] font-bold tracking-tight">
@@ -92,7 +92,7 @@ export default function Login() {
           </button>
           <div className="space-y-0.5 text-[11.5px] text-t3">
             <div>admin@acme.test · viewer@acme.test · admin@globex.test</div>
-            <div>ops@vaxline.test (platform-ops: fleet health only)</div>
+            <div>ops@trustline.test (platform-ops: fleet health only)</div>
           </div>
         </form>
       </div>

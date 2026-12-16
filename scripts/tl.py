@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TrustLine operator CLI - stdlib only, works on Windows, macOS and Linux.
+"""BlueLock operator CLI - stdlib only, works on Windows, macOS and Linux.
 
   python scripts/tl.py doctor            check docker, ports, RAM, .env, certs
   python scripts/tl.py init              create .env (random secrets), users.yaml, certs
@@ -118,7 +118,7 @@ def cmd_doctor(_a) -> None:
         ok &= good
         print(f"  [{'OK' if good else '!!'}] {label}" + ("" if good else f"  -> {hint}"))
 
-    print("TrustLine doctor")
+    print("BlueLock doctor")
     docker = shutil.which("docker")
     check("docker on PATH", bool(docker), "install Docker Desktop (see README 'Setup')")
     if docker:
@@ -131,7 +131,7 @@ def cmd_doctor(_a) -> None:
             s.settimeout(0.3)
             busy = s.connect_ex(("127.0.0.1", port)) == 0
         print(f"  [{'..' if busy else 'OK'}] port {port} " +
-              ("in use (fine if TrustLine is already running)" if busy else "free"))
+              ("in use (fine if BlueLock is already running)" if busy else "free"))
     check(".env exists", ENV.exists(), "python scripts/tl.py init")
     check("users.yaml exists", USERS.exists(), "python scripts/tl.py init")
     check("certs exist", (CERTS / "ca.crt").exists(), "python scripts/tl.py certs")
@@ -181,7 +181,7 @@ def cmd_up(a) -> None:
         cmd_init(argparse.Namespace(force=False, local=False))
     args = ["up", "-d"] + (["--build"] if a.build else [])
     compose(*args, env=_profile_env(a.full))
-    print("\nTrustLine is starting:")
+    print("\nBlueLock is starting:")
     print("  SaaS dashboard      http://localhost:3000   (admin@acme.test / DEMO_PASSWORD)")
     print("  Collector local UI  http://localhost:9090   (on-site only)")
     print("  Simulator API       http://localhost:8090/scenarios")

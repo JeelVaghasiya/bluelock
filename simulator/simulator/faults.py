@@ -1,4 +1,4 @@
-"""Fault catalogue and per-site fault state for VaxLine eVIN Cold-Chain & Network Simulator."""
+"""Fault catalogue and per-site fault state for BlueLock eVIN Cold-Chain & Network Simulator."""
 from __future__ import annotations
 
 import time

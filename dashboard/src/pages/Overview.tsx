@@ -402,7 +402,7 @@ export default function Overview() {
         </div>
       </Section>
       <div className="pb-2 text-center text-[11px] text-t3">
-        VaxLine · eVIN Cold-Chain &amp; Network Observability · patient records, staff identities &amp; SIM/APN secrets never leave Tier 1
+        BlueLock · eVIN Cold-Chain &amp; Network Observability · patient records, staff identities &amp; SIM/APN secrets never leave Tier 1
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
--- TrustLine regional store. One database per region (residency is physical).
+-- BlueLock regional store. One database per region (residency is physical).
 -- Every table carries tenant_id; row-level security is applied in 30-rls.sql.
 -- TimescaleDB is used when available (hypertables, compression); plain Postgres also works.
 DO $$ BEGIN

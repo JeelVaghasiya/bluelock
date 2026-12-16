@@ -1,4 +1,4 @@
-"""TrustLine collector - one asyncio process, seven stages joined by bounded queues.
+"""BlueLock collector - one asyncio process, seven stages joined by bounded queues.
 
   sources -> [1 collect] -> q -> [2 filter] -> q -> [3 redact] -> q -> [4 aggregate] -> q
           -> [5 analyse] -> q -> [6 policy] -> [7 transmit] -> outbox -> mTLS -> SaaS

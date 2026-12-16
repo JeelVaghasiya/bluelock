@@ -1,4 +1,4 @@
-# Mapping from the organiser's shared telemetry stream to TrustLine's ParsedEvent fields.
+# Mapping from the organiser's shared telemetry stream to BlueLock's ParsedEvent fields.
 # Edit THIS file (not code) once the organiser publishes their spec.
 # Values are dotted paths into each organiser record.
 mode: ${ORGANISER_MODE}        # off|http_push|http_poll|sse|ws|udp|file

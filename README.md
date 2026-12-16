@@ -1,6 +1,6 @@
-# VaxLine
+# BlueLock
 
-**Local-first, tamper-evident observability and AIOps for India's eVIN Cold-Chain & Vaccine Network** (built on the TrustLine two-tier architecture). A lightweight collector at a District Vaccine Store or Cold Chain Point (CCP) keeps raw facility logs, staff phone numbers, patient/beneficiary text, and SIM/APN credentials local. Only allow-listed, redacted, pseudonymous cold-chain & network metadata (`vaxline.v1`) crosses one mutual-TLS door to the Regional Control Room (`ap-south`). The control room turns that metadata into four-state health, feeder/tower root-cause correlation, and human-approved cold-chain playbooks.
+**Local-first, tamper-evident observability and AIOps for India's eVIN Cold-Chain & Vaccine Network** (Privacy-First Cold-Chain & Network Observability Architecture). A lightweight collector at a District Vaccine Store or Cold Chain Point (CCP) keeps raw facility logs, staff phone numbers, patient/beneficiary text, and SIM/APN credentials local. Only allow-listed, redacted, pseudonymous cold-chain & network metadata (`vaxline.v1`) crosses one mutual-TLS door to the Regional Control Room (`ap-south`). The control room turns that metadata into four-state health, feeder/tower root-cause correlation, and human-approved cold-chain playbooks.
 
 ![SaaS overview](docs/images/saas-overview.png)
 
@@ -31,7 +31,7 @@
 
 ## 1. Run it
 
-There are five ways to run VaxLine. All of them use the same code; only where the two tiers run changes.
+There are five ways to run BlueLock. All of them use the same code; only where the two tiers run changes.
 
 ### Same-laptop quickstart (Windows / Linux)
 
@@ -152,14 +152,12 @@ Put `GEMINI_API_KEY=...` in `.env` (server laptop, or it travels inside the Cola
 
 ---
 
-## 2. Judge's questions, answered phase by phase
+## 2. Architecture Q&A & Verification Evidence
 
-Every answer below points at something you can open in the running system. Section numbers refer to the *Smart Observability Hackathon Evaluation Guide v8*; the Phase 1 Q1/Q2 come from the printed CICADA 2K26 evaluation sheet.
-
-### Phase 1. Problem understanding and ideation (10 marks)
+### 2.1 Problem Understanding & Privacy Boundary
 
 **Why must raw telemetry stay in the customer environment, and why does the SaaS get metadata only?**
-Raw logs carry secrets (tokens, passwords, card numbers), personal data (user names, IPs, emails) and business payloads. Shipping them to a vendor widens the attack surface, breaks data-protection and residency rules, and makes the vendor a breach target. Operations only need *signals*: numbers, health, counts of event templates and alert context. TrustLine sends exactly those, with every identity replaced by a keyed pseudonym the SaaS cannot reverse.
+Raw logs carry secrets (tokens, passwords, card numbers), personal data (user names, IPs, emails) and business payloads. Shipping them to a vendor widens the attack surface, breaks data-protection and residency rules, and makes the vendor a breach target. Operations only need *signals*: numbers, health, counts of event templates and alert context. BlueLock sends exactly those, with every identity replaced by a keyed pseudonym the SaaS cannot reverse.
 
 **Use cases we cover.**
 
@@ -201,9 +199,9 @@ Each site had its own scattered tools. Raw logs were either never looked at (bli
 **Q2. Observation: what does the team now observe with its solution?**
 One consolidated view of every site's hosts, services, links, security signals and collectors in four health states with reasons; correlated incidents that name the likely root cause, the contributing signals, a confidence and a recommended action; and proof, payload by payload, of exactly what left each site.
 
-### Phase 2. Architecture and technical design (25 marks)
+### 2.2 Architecture and Technical Design
 
-**Two-tier architecture with an authenticated link.** Tier 1 is the collector (plus the simulator standing in for devices). Tier 2 is nginx, ingest, NATS JetStream, workers, Postgres, the API, the dashboard and the control plane. The only link is hop **H2**: HTTPS with **mutual TLS 1.3**. The collector presents a client certificate signed by the TrustLine CA; nginx refuses any other CA, a missing certificate and TLS 1.2.
+**Two-tier architecture with an authenticated link.** Tier 1 is the collector (plus the simulator standing in for devices). Tier 2 is nginx, ingest, NATS JetStream, workers, Postgres, the API, the dashboard and the control plane. The only link is hop **H2**: HTTPS with **mutual TLS 1.3**. The collector presents a client certificate signed by the BlueLock CA; nginx refuses any other CA, a missing certificate and TLS 1.2.
 
 **Collector-to-SaaS data flow.** collect → filter → redact → aggregate → analyse locally → apply data policy → transmit. Each stage is a module in `collector/collector/stages/` (details in [§3.2](#32-collector-tier-1)).
 
@@ -245,9 +243,9 @@ One consolidated view of every site's hosts, services, links, security signals a
 
 **Evidence: tenant isolation.** Tenant ID enforced in every query by Postgres RLS (fail-closed if unset), separate application roles without `BYPASSRLS`, tenant derived from the certificate at ingest and from the JWT at the API. The Trust Center runs a live cross-tenant query and shows it returns 0 rows.
 
-### Phase 3. Implementation and working prototype (35 marks)
+### 2.3 Implementation and Verification Matrix
 
-| What the judge checks | Where to see it live |
+| Verification Check | Where to see it live |
 |---|---|
 | Working collector gathering and processing data locally | Collector UI › Egress proof; Lab › Live devices |
 | Telemetry real or clearly simulated | Lab: every source is labelled simulated; the organiser adapter is ready if a stream appears |
@@ -256,7 +254,7 @@ One consolidated view of every site's hosts, services, links, security signals a
 | Four health states, thresholds, stale-data handling | SaaS › Infrastructure (state + reason), Settings (thresholds editor); stale sources drop a level |
 | Anomaly detection with context, not just thresholds | SaaS › Incidents › evidence (z, baseline, layers, trace) |
 | Outage detection, local buffering, retry and resume | Lab › SLA › "Connection lost"; Collector UI › Buffer; SaaS › Fleet (offline) |
-| Real-time performance and reliability (10 marks) | SaaS › SLO page; Lab › SLA benchmarks (measured by the SaaS, not claimed) |
+| Real-time performance and reliability | SaaS › SLO page; Lab › SLA benchmarks (measured by the SaaS, not claimed) |
 | Egress proof panel | Collector UI › Egress proof: exact JSON, sha256, hash chain, status per payload |
 
 **Evidence: side-by-side raw vs redacted.** Fire *Secret in a raw log* in the Lab. The collector's Raw vault shows the original line with the token highlighted; the SaaS Events page shows `… token=<secret:github_token>` and the redaction counter goes up.
@@ -278,13 +276,11 @@ One consolidated view of every site's hosts, services, links, security signals a
 
 **Evidence: the egress proof log for a specific payload.** Collector UI › Egress proof › click a payload: exact JSON as sent, its sha256, seq, status (sealed → acked / blocked with reason), and the hash-chain link. Paste the `payload_id` into SaaS › Trust Center › audit to see the matching ingest record.
 
-### Phase 4. Final demo, validation and presentation (30 marks)
-
-**Presentation:** [`docs/TrustLine_CICADA2026.pptx`](docs/TrustLine_CICADA2026.pptx), 10 slides following the evaluation guide (problem, data boundary, architecture, security, AIOps, explainability, measured SLAs, live scenarios, roadmap), with speaker notes on every slide.
+### 2.4 Validation, Explainability & Incident Response
 
 **End-to-end, raw source to actionable recommendation.** Lab › Stories › *Full judge demo* (7 minutes): a secret in a log (redacted), a leak bug (blocked by the allow-list), a password spray (security finding), a cascading uplink fault (one incident, root cause the link, recommend `failover_uplink`), trust-boundary attacks (refused), then approval and rollback.
 
-**Live scenario response.** Every fault in guide §8 is a one-click scenario with a target, magnitude and duration, so judges can pick what to inject. See the [live scenarios table](#guide-8-live-scenarios-for-final-validation).
+**Live scenario response.** Every cold-chain and network fault is a one-click scenario with a target, magnitude and duration in Simulation Lab. See the [live scenarios table](#guide-8-live-scenarios-for-final-validation).
 
 **Correctness and few false alarms.** A 5-minute learn-only warm-up; L1 raises only when |z| > 3 in 2 of the last 3 windows and clears after 3 normal windows; L2/L3 only corroborate; a login flood becomes **one** incident instead of 64 per-IP alerts. The overview shows raw alerts vs incidents (noise reduction).
 
@@ -294,11 +290,11 @@ One consolidated view of every site's hosts, services, links, security signals a
 
 **Limitations.** See [§5](#5-limitations-and-what-production-needs).
 
-**Innovation.** Hash-chained egress proof that the judge can verify; an egress guard after the allow-list (defence in depth); keyed pseudonyms that still allow correlation ("same user, same code"); edge-computed security signals; a trust-boundary attack suite that runs against the real ingest; alert-storm aggregation; SLA verdicts measured by the SaaS itself; and an AI investigator that is policy-bounded (it can only queue the playbook's action, a human approves, rollback recorded).
+**Innovation.** Hash-chained egress proof verifiable end to end; an egress guard after the allow-list (defence in depth); keyed pseudonyms that still allow correlation ("same user, same code"); edge-computed security signals; a trust-boundary attack suite that runs against the real ingest; alert-storm aggregation; SLA verdicts measured by the SaaS itself; and an AI investigator that is policy-bounded (it can only queue the playbook's action, a human approves, rollback recorded).
 
 **Evidence: several alerts merged into one incident.** Run *Latency storm* or *Network cascade*: the uplink, the services routed through it and their hosts degrade within seconds of each other; L4 joins them (graph distance ≤ 2, onset within ±120 s) into one incident with the uplink as root cause and lists the absorbed alerts.
 
-### Guide §4. Four-state health inside the product
+### 2.5.4 Four-state health inside the product
 
 | State | Meaning | Rule |
 |---|---|---|
@@ -309,7 +305,7 @@ One consolidated view of every site's hosts, services, links, security signals a
 
 Thresholds live in `config/thresholds.yaml` (e.g. CPU p95 60/80/90 %, RTT p95 50/100/200 ms, loss 0.5/1/3 %, error rate 1/2/5 %, disk Poor if < 24 h to full), with per-tenant overrides, editable by a tenant-admin in Settings (audited). Every change writes a UTC-timestamped transition with its reason (e.g. `cpu p95 91.2% ≥ 90 (poor)`), shown in the source's event history. Stale or missing data **downgrades** the state, never shows the last good value.
 
-### Guide §5. AIOps to Autonomous Ops roadmap
+### 2.5.5 AIOps to Autonomous Ops roadmap
 
 | Stage | Built |
 |---|---|
@@ -319,7 +315,7 @@ Thresholds live in `config/thresholds.yaml` (e.g. CPU p95 60/80/90 %, RTT p95 50
 | 4. Recommend | ✅ L5 playbook recommendation with evidence; AI Investigator |
 | 5. Act (future) | ✅ simulated safely: policy check → tenant-admin approval → collector pulls the approved action over mTLS → simulator executes → result reported → verify or roll back, all audited. The collector refuses any action not in its local allow-list |
 
-### Guide §6. Bonus challenges
+### 2.5.6 Bonus challenges
 
 | Challenge | Demonstration |
 |---|---|
@@ -330,7 +326,7 @@ Thresholds live in `config/thresholds.yaml` (e.g. CPU p95 60/80/90 %, RTT p95 50
 | Safe remediation simulation | approval step, audit record, rollback plan; incident page › Remediation |
 | Global-ready delivery | UTC + `src_tz`, out-of-order and duplicate scenarios, idempotent retries, residency refusal |
 
-### Guide §7. Questions judges ask
+### 2.5.7 Questions judges ask
 
 **Exactly what data leaves the local environment, and what stays behind?**
 Leaves: metric windows (min/avg/p50/p95/max), security findings (pattern, severity, risk, counts), masked event templates with counts, heartbeats, pseudonymised topology and action results, with pseudonymous source codes only. Stays: raw lines, payloads, secrets, real names and IPs, the HMAC key and code map, the real topology and the egress history.
@@ -342,7 +338,7 @@ Default-deny. Stage 6 validates every record against `trustline.v1`; anything th
 Three layers: redaction in stage 3 (pattern rules, entropy detector, names), the schema allow-list in stage 6, and the egress guard that re-scans the final payload. Lab › *A code bug adds a raw field* shows the block live.
 
 **How are collectors authenticated and data encrypted?**
-Mutual TLS 1.3 with per-collector certificates from the TrustLine CA; identity is the certificate, never the body; revoked serials get 403. Lab › Trust boundary proves rogue CA, no certificate, TLS 1.2, identity spoofing and wrong-region attempts are refused.
+Mutual TLS 1.3 with per-collector certificates from the BlueLock CA; identity is the certificate, never the body; revoked serials get 403. Lab › Trust boundary proves rogue CA, no certificate, TLS 1.2, identity spoofing and wrong-region attempts are refused.
 
 **Can you open the egress proof panel and show the last payload?**
 Collector UI › Egress proof, top row: exact JSON, sha256, seq, status and hash chain. *Verify chain* recomputes every hash.
@@ -371,9 +367,9 @@ Stateless ingest behind nginx, JetStream buffering, per-tenant subjects and cons
 **How do you handle regions, residency, UTC time and out-of-order events?**
 Home region per tenant with residency refusal at ingest and reads from the home region only; UTC `event_ts` + `src_tz`; event-time windows with revision re-emits; payload IDs for idempotency.
 
-### Guide §8. Live scenarios for final validation
+### 2.5.8 Live scenarios for final validation
 
-| Scenario | Trigger in the Lab | What TrustLine shows |
+| Scenario | Trigger in the Lab | What BlueLock shows |
 |---|---|---|
 | Raw log contains a secret | Scenarios › `secret_in_log` | raw line with secret in the Raw vault; SaaS event shows `<secret:RULE>`; redaction counter |
 | Collector loses SaaS connectivity | SLA › *Connection lost* | Fleet: offline < 60 s; buffer grows; drains on reconnect; 0 gaps, 0 duplicates |
