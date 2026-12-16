@@ -44,17 +44,17 @@ export default function Login() {
               <path d="M6 17h20" stroke="white" strokeWidth="3" strokeLinecap="round" />
               <path d="M16 7v18" stroke="#fbbf24" strokeWidth="3" strokeLinecap="round" />
             </svg>
-            <span className="text-xl font-bold tracking-tight">TrustLine</span>
+            <span className="text-xl font-bold tracking-tight">VaxLine</span>
           </div>
           <div className="max-w-xl">
             <h1 className="text-[40px] leading-[1.1] font-bold tracking-tight">
-              See everything.
+              Protect every dose.
               <br />
-              <span className="text-accent-2">Ship nothing sensitive.</span>
+              <span className="text-accent-2">Expose zero patient data.</span>
             </h1>
             <p className="mt-4 text-[15px] text-white/70">
-              Real-time health, security and AIOps for your sites, with raw logs, secrets and real names staying on-site. Only redacted, pseudonymous
-              metadata crosses the trust line, over mutual TLS, into your tenant's home region.
+              Local-first, tamper-evident observability and AIOps for India&apos;s eVIN cold-chain network. Patient records, staff phone numbers, and
+              SIM/APN credentials never leave the Cold Chain Point; only allow-listed telemetry crosses mTLS 1.3 into the regional control room.
             </p>
             <div className="mt-8 rounded-xl bg-white/[0.04] p-4 ring-1 ring-white/10">
               <HexMap sources={mock.sources().sources} groupBy="role" size="sm" dark />
@@ -92,7 +92,7 @@ export default function Login() {
           </button>
           <div className="space-y-0.5 text-[11.5px] text-t3">
             <div>admin@acme.test · viewer@acme.test · admin@globex.test</div>
-            <div>ops@trustline.test (platform-ops: fleet health only)</div>
+            <div>ops@vaxline.test (platform-ops: fleet health only)</div>
           </div>
         </form>
       </div>

@@ -43,13 +43,21 @@ RULES: list[Rule] = [
     Rule("jwt", re.compile(r"\beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{8,}")),
     Rule("bearer", re.compile(r"(?i)\bauthorization:\s*bearer\s+(\S+)"), group=1),
     Rule("url_credentials", re.compile(r"\b[a-z][a-z0-9+.-]*://[^/\s:@]+:([^/\s@]+)@"), group=1),
+    Rule("sim_apn_cred", re.compile(
+        r"(?i)\b(?:apn_?pass(?:word)?|apn_?secret|sim_?pin|gprs_?key|evin_?(?:api_?)?key|modbus_?token)\s*[=:]\s*(\"[^\"]*\"|'[^']*'|[^\s,;&]+)"),
+        group=1),
+    Rule("abha_id", re.compile(r"\b\d{2}-\d{4}-\d{4}-\d{4}\b")),
+    Rule("aadhaar_id", re.compile(r"(?i)\b(?:aadhaar|uidai|beneficiary_id|patient_id)\s*[=:]\s*(\d{4}[ -]?\d{4}[ -]?\d{4})\b"), group=1),
+    Rule("patient_pii", re.compile(
+        r"(?i)\b(?:patient(?:_name)?|beneficiary(?:_name)?|child_name|mother_name|recipient|staff_name)\s*[=:]\s*(\"[^\"]*\"|'[^']*'|[^\s,;&]+(?:\s+(?-i:[A-Z][a-z]+))?)"),
+        group=1),
     Rule("card", re.compile(r"\b(?:\d[ -]?){12,18}\d\b"), validator=luhn_ok),
     Rule("password_kv", re.compile(
         r"(?i)\b(?:pass(?:word|wd)?|pwd|secret|token|api[_-]?key|access[_-]?key|client[_-]?secret)\s*[=:]\s*(\"[^\"]*\"|'[^']*'|[^\s,;&]+)"),
         group=1),
 ]
 
-MARKER = re.compile(r"<(?:secret|u|ip|h|svc|link|dev|person):[a-z0-9_]+>|<(?:num|hex|uuid|path|person)>")
+MARKER = re.compile(r"<(?:secret|u|ip|h|svc|link|dev|op|person):[a-z0-9_]+>|<(?:num|hex|uuid|path|person)>")
 
 
 def scrub(text: str) -> tuple[str, dict[str, int], list[tuple[int, int, str]]]:

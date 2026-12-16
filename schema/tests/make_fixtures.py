@@ -52,7 +52,7 @@ def metric(t: datetime, src: str, name: str, base: float, unit: str) -> dict:
 
 def valid_payload() -> dict:
     return {
-        "schema": "trustline.v1",
+        "schema": "vaxline.v1",
         "payload_id": uuid7_at(T0 + timedelta(seconds=10)),
         "collector_id": "col-ac01",
         "seq": 18234,

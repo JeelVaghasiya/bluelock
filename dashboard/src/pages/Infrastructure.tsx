@@ -34,8 +34,8 @@ export default function Infrastructure() {
   return (
     <div className="mx-auto max-w-[1680px] space-y-3 p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <input className="input w-64" placeholder="filter: role, site, code…" value={q} onChange={(e) => setQ(e.target.value)} />
-        <Tabs value={kind} onChange={setKind} options={[{ v: "all", label: "all" }, { v: "host", label: "hosts" }, { v: "svc", label: "services" }, { v: "link", label: "links" }, { v: "device", label: "devices" }]} />
+        <input className="input w-64" placeholder="filter: ccp, ilr, feeder, code…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <Tabs value={kind} onChange={setKind} options={[{ v: "all", label: "all" }, { v: "host", label: "CCPs & stores" }, { v: "device", label: "ILRs & feeders" }, { v: "link", label: "cell towers" }, { v: "svc", label: "services" }]} />
         <div className="flex gap-1">
           {STATES.map((st) => (
             <button
@@ -53,7 +53,7 @@ export default function Infrastructure() {
           <Tabs value={groupBy} onChange={setGroupBy} options={[{ v: "role", label: "role" }, { v: "collector_id", label: "site" }, { v: "kind", label: "kind" }, { v: "state", label: "health" }]} />
         </div>
       </div>
-      <Panel title="Host map" subtitle={`${list.length} components · colour = health · click a tile for details`}>
+      <Panel title="eVIN Cold-Chain Health Map" subtitle={`${list.length} components · colour = thermal/power/link health · click a tile for details`}>
         <HexMap sources={list} groupBy={groupBy} size="lg" selected={panel?.id} onSelect={(s) => openPanel({ kind: "source", id: s.src })} dark={theme === "dark"} />
       </Panel>
       <Panel title="Component list" pad={false}>

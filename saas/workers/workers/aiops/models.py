@@ -15,11 +15,38 @@ FEATURES = {
     "h": ["cpu", "mem", "disk", "net_util"],
     "link": ["rtt", "loss", "jitter", "up"],
     "svc": ["error_rate", "rtt", "up"],
+    "dev": ["ilr_temp_c", "compressor_duty_pct"],
+}
+
+FEATURE_CANDIDATES: dict[str, list[list[str]]] = {
+    "dev": [
+        ["ilr_temp_c", "compressor_duty_pct"],
+        ["freezer_temp_c", "compressor_duty_pct"],
+        ["grid_power_up", "inverter_battery_pct"],
+    ],
+    "h": [
+        ["ilr_temp_c", "compressor_duty_pct", "grid_power_up", "inverter_battery_pct"],
+        ["wan_latency_ms", "wan_packet_loss_pct", "modem_rssi_dbm", "gateway_cpu_mem"],
+        ["cpu", "mem", "disk", "net_util"],
+    ],
+    "link": [
+        ["wan_latency_ms", "wan_packet_loss_pct", "modem_rssi_dbm"],
+        ["rtt", "loss", "jitter", "up"],
+    ],
+    "svc": [
+        ["error_rate", "rtt", "up"],
+    ],
 }
 
 
-def features_for(src: str) -> list[str]:
-    return FEATURES.get(src.split(":", 1)[0], [])
+def features_for(src: str, available: set[str] | None = None) -> list[str]:
+    prefix = src.split(":", 1)[0]
+    if available is not None:
+        for cand in FEATURE_CANDIDATES.get(prefix, []):
+            if all(k in available for k in cand):
+                return cand
+        return []
+    return FEATURES.get(prefix, [])
 
 
 @dataclass
@@ -58,7 +85,7 @@ class HST:
     def score(self, src: str, x: dict[str, float]) -> tuple[float | None, float | None]:
         if self._cls is None:
             return None, None
-        keys = features_for(src)
+        keys = features_for(src, set(x))
         if not keys:
             return None, None
         m = self.models.setdefault(src, self._cls(n_trees=10, height=6, window_size=60, seed=42))
@@ -104,13 +131,14 @@ class AutoEncoder:
 
     def observe(self, src: str, x: dict[str, float]) -> dict | None:
         kind = src.split(":", 1)[0]
-        keys = features_for(src)
+        keys = features_for(src, set(x))
         if not keys or any(k not in x for k in keys):
             return None
+        model_key = f"{kind}:{'+'.join(keys)}"
         vec = [x[k] for k in keys]
         result = None
-        if kind in self.models:
-            sc, mlp, thr = self.models[kind]
+        if model_key in self.models:
+            sc, mlp, thr = self.models[model_key]
             xs = sc.transform([vec])
             sq = ((mlp.predict(xs) - xs) ** 2)[0]
             err = float(sq.sum())
@@ -119,12 +147,12 @@ class AutoEncoder:
                       "contrib": {k: round(float(v) / total, 3) for k, v in zip(keys, sq)}}
             if result["anomalous"]:
                 return result
-        d = self.data.setdefault(kind, deque(maxlen=2000))
+        d = self.data.setdefault(model_key, deque(maxlen=2000))
         d.append(vec)
-        self.since_fit[kind] = self.since_fit.get(kind, 0) + 1
-        if len(d) >= self.min_train and (kind not in self.models or self.since_fit[kind] >= self.refit_every):
+        self.since_fit[model_key] = self.since_fit.get(model_key, 0) + 1
+        if len(d) >= self.min_train and (model_key not in self.models or self.since_fit[model_key] >= self.refit_every):
             try:
-                self._fit(kind)
+                self._fit(model_key)
             except Exception:
                 pass
         return result

@@ -14,6 +14,8 @@ EMAIL = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
 IPV4 = re.compile(r"\b(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}\b")
 IPV6 = re.compile(r"\b(?:[0-9a-fA-F]{1,4}:){3,7}[0-9a-fA-F]{1,4}\b")
 USER_KV = re.compile(r"(?i)\b(user(?:name)?|uid|login|account)=([^\s,;&]+)")
+DEV_KV = re.compile(r"(?i)\b(device_serial|serial(?:_no)?|logger_id|ilr_id|freezer_id|ccp_id|imei)=([^\s,;&]+)")
+OP_KV = re.compile(r"(?i)\b(operator_id|staff_id|coldchain_op|handler_id)=([^\s,;&]+)")
 SSH_USER = re.compile(r"\bfor (invalid user )?(\S+) from\b")
 FQDN = re.compile(r"\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:internal|local|lan|corp|test)\b", re.I)
 
@@ -71,6 +73,8 @@ class Pseudonymizer:
 
         sub(EMAIL, lambda _v: "u")
         sub(USER_KV, lambda _v: "u", group=2)
+        sub(DEV_KV, lambda _v: "dev", group=2)
+        sub(OP_KV, lambda _v: "op", group=2)
         sub(SSH_USER, lambda _v: "u", group=2)
         sub(IPV4, lambda _v: "ip")
         sub(IPV6, lambda _v: "ip")

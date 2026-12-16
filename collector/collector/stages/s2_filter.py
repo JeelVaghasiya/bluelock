@@ -23,6 +23,20 @@ from ..models import Counters, ParsedEvent, RawEvent
 
 # the collector's own unit table is authoritative (a source cannot relabel a metric's unit)
 UNITS = {
+    # eVIN cold-chain thermal & equipment
+    "ilr_temp_c": "°C",
+    "freezer_temp_c": "°C",
+    "compressor_duty_pct": "%",
+    "door_open_sec": "s",
+    # eVIN power & inverter backup
+    "grid_power_up": "ratio",
+    "inverter_battery_pct": "%",
+    # eVIN cellular/GPRS backhaul & gateway health
+    "modem_rssi_dbm": "dBm",
+    "wan_latency_ms": "ms",
+    "wan_packet_loss_pct": "%",
+    "logger_heartbeat_age_sec": "s",
+    "gateway_cpu_mem": "%",
     # compute
     "cpu": "%", "mem": "%", "disk": "%", "net_in": "B/s", "net_out": "B/s", "net_util": "%", "load": "ratio",
     # network
@@ -38,8 +52,11 @@ UNITS = {
 }
 ALLOWED_METRICS = set(UNITS)
 # physical range per unit; "load" (per-core load average) may exceed 1
-RANGE = {"%": (0.0, 100.0), "ratio": (0.0, 1.0), "ms": (0.0, 3.6e6), "B/s": (0.0, 1e12), "ops/s": (0.0, 1e9),
-         "count": (0.0, 1e9)}
+RANGE = {
+    "°C": (-60.0, 60.0), "C": (-60.0, 60.0), "dBm": (-140.0, 0.0), "s": (0.0, 86400.0),
+    "%": (0.0, 100.0), "ratio": (0.0, 1.0), "ms": (0.0, 3.6e6), "B/s": (0.0, 1e12),
+    "ops/s": (0.0, 1e9), "count": (0.0, 1e9),
+}
 RANGE_OVERRIDE = {"load": (0.0, 1000.0)}
 FUTURE_S = 300  # a sample stamped further ahead than this is a broken clock, not data
 
@@ -47,6 +64,7 @@ SYSLOG = re.compile(r"^<(\d+)>(\w{3})\s+(\d{1,2}) (\d\d:\d\d:\d\d) (\S+) ([\w./-
 SSH_FAIL = re.compile(r"Failed (?:password|publickey) for (invalid user )?(\S+) from (\S+) port \d+")
 SSH_OK = re.compile(r"Accepted (?:password|publickey) for (\S+) from (\S+) port \d+")
 PAM_FAIL = re.compile(r"authentication failure;.*rhost=(\S+)\s+user=(\S+)")
+POLL_SPOOF = re.compile(r"(?i)(?:unauthorized|unauthenticated|replay|rogue)\s+(?:modbus|http)\s+(?:poll|read|request).*?(?:from|src_ip=|ip=)(\S+)")
 NOISE = re.compile(r"(?:GET|HEAD) /(?:healthz|health|ready|livez|metrics)\b")
 MONTHS = {m: i for i, m in enumerate(
     ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], 1)}
@@ -133,11 +151,29 @@ class Filter:
             if d.get("service"):
                 return [ParsedEvent(kind="sample", entity_prefix="svc", entity=d["service"], metric=name,
                                     value=float(d["value"]), unit=UNITS[name], **base)]
-            if d.get("device"):  # storage arrays, switches, firewalls, load balancers
+            if d.get("device"):  # ILRs, freezers, inverters, feeders, storage/network devices
                 return [ParsedEvent(kind="sample", entity_prefix="dev", entity=d["device"], metric=name,
                                     value=float(d["value"]), unit=UNITS[name], **base)]
-            return [ParsedEvent(kind="sample", entity_prefix="h", entity=d.get("host", "unknown"), metric=name,
+            if d.get("link"):
+                return [ParsedEvent(kind="sample", entity_prefix="link", entity=d["link"], metric=name,
+                                    value=float(d["value"]), unit=UNITS[name], **base)]
+            entity = d.get("ccp") or d.get("host") or "unknown"
+            return [ParsedEvent(kind="sample", entity_prefix="h", entity=entity, metric=name,
                                 value=float(d["value"]), unit=UNITS[name], **base)]
+        if k == "evin_telemetry":
+            if d.get("device"):
+                prefix, entity = "dev", d["device"]
+            elif d.get("link"):
+                prefix, entity = "link", d["link"]
+            else:
+                prefix, entity = "h", d.get("ccp") or d.get("host") or "district_store_01"
+            metrics = d.get("metrics") if isinstance(d.get("metrics"), dict) else d
+            out = []
+            for mname, mval in metrics.items():
+                if mname in ALLOWED_METRICS and mval is not None:
+                    out.append(ParsedEvent(kind="sample", entity_prefix=prefix, entity=entity, metric=mname,
+                                           value=float(mval), unit=UNITS[mname], **base))
+            return out
         if k == "probe":
             link = d.get("link", "link")
             ok = bool(d.get("ok", True))
@@ -157,6 +193,13 @@ class Filter:
                 out.append(ParsedEvent(kind="sample", entity_prefix="svc", entity=svc, metric="rtt",
                                        value=float(d["latency_ms"]), unit="ms", **base))
             return out
+        if k == "poll_spoof":
+            src_ip = str(d.get("src_ip") or "0.0.0.0")
+            host = d.get("host") or d.get("ccp") or "gateway_01"
+            msg = str(d.get("msg") or f"Unauthorized local Modbus/HTTP poll attempt from {src_ip}")
+            return [ParsedEvent(kind="poll_spoof", entity_prefix="h", entity=host, level="warn",
+                                category="security", msg=msg, auth_ip=src_ip,
+                                operator_id=d.get("operator_id"), **base)]
         if k == "log":
             msg = str(d.get("msg", ""))
             level = str(d.get("level", "info")).lower()
@@ -166,8 +209,16 @@ class Filter:
             level = {"warning": "warn", "fatal": "critical", "err": "error"}.get(level, level)
             if level not in ("info", "warn", "error", "critical"):
                 level = "info"
-            return [ParsedEvent(kind="log", entity_prefix="h", entity=d.get("host", "unknown"), level=level,
-                                category="app", msg=msg, **base)]
+            ps = POLL_SPOOF.search(msg)
+            host = d.get("ccp") or d.get("host") or "unknown"
+            if ps:
+                return [ParsedEvent(kind="poll_spoof", entity_prefix="h", entity=host, level="warn",
+                                    category="security", msg=msg, auth_ip=ps.group(1), **base)]
+            cat = str(d.get("category", "app"))
+            if cat not in ("auth", "system", "network", "app", "security", "coldchain", "power"):
+                cat = "app"
+            return [ParsedEvent(kind="log", entity_prefix="h", entity=host, level=level,
+                                category=cat, msg=msg, **base)]
         if k == "auth":
             outcome = "success" if d.get("outcome") == "success" else "fail"
             msg = (f"{'Accepted' if outcome == 'success' else 'Failed'} login for {d.get('user')} "
@@ -207,6 +258,10 @@ class Filter:
             if p:
                 return [ParsedEvent(kind="auth", level="warn", category="auth", msg=msg, auth_user=p.group(2),
                                     auth_ip=p.group(1), auth_outcome="fail", **base)]
+        ps = POLL_SPOOF.search(msg)
+        if ps:
+            return [ParsedEvent(kind="poll_spoof", level="warn", category="security", msg=msg,
+                                auth_ip=ps.group(1), **base)]
         return [ParsedEvent(kind="log", level="info", category="system", msg=msg, **base)]
 
     # ------------------------------------------------------------- loop

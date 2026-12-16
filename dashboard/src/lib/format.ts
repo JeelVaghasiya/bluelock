@@ -22,7 +22,7 @@ export function cssVar(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#888";
 }
 
-const KIND_LABEL: Record<string, string> = { h: "host", svc: "svc", link: "link", dev: "device", ip: "ip", u: "user" };
+const KIND_LABEL: Record<string, string> = { h: "ccp", svc: "svc", link: "tower", dev: "unit", ip: "ip", u: "user", op: "op" };
 export function shortSrc(src?: string | null): string {
   if (!src) return "—";
   const [p, h] = src.split(":");
@@ -44,12 +44,28 @@ export function fmtNum(v: number | null | undefined, digits = 1): string {
 export function fmtMetric(metric: string, v: number | null | undefined): string {
   if (v === null || v === undefined) return "—";
   switch (metric) {
+    case "ilr_temp_c":
+    case "freezer_temp_c":
+      return `${v.toFixed(1)}°C`;
+    case "modem_rssi_dbm":
+      return `${Math.round(v)} dBm`;
+    case "door_open_sec":
+    case "logger_heartbeat_age_sec":
+      return `${Math.round(v)} s`;
+    case "compressor_duty_pct":
+    case "inverter_battery_pct":
+    case "wan_packet_loss_pct":
+    case "gateway_cpu_mem":
     case "cpu":
     case "mem":
     case "disk":
     case "net_util":
     case "capacity":
       return `${v.toFixed(1)}%`;
+    case "grid_power_up":
+      return `${(v * 100).toFixed(0)}%`;
+    case "wan_latency_ms":
+      return v >= 1000 ? `${(v / 1000).toFixed(1)} s` : `${Math.round(v)} ms`;
     case "apdex":
     case "load":
       return v.toFixed(2);
@@ -115,6 +131,17 @@ export function hhmmss(ts?: string | null): string {
 }
 
 export const METRIC_LABEL: Record<string, string> = {
+  ilr_temp_c: "ILR temperature",
+  freezer_temp_c: "Deep freezer temp",
+  compressor_duty_pct: "Compressor duty",
+  door_open_sec: "Door open duration",
+  grid_power_up: "Grid power",
+  inverter_battery_pct: "Inverter battery",
+  modem_rssi_dbm: "Cellular RSSI",
+  wan_latency_ms: "WAN latency",
+  wan_packet_loss_pct: "WAN packet loss",
+  logger_heartbeat_age_sec: "Logger heartbeat age",
+  gateway_cpu_mem: "Gateway CPU/mem",
   cpu: "CPU",
   mem: "Memory",
   disk: "Disk used",

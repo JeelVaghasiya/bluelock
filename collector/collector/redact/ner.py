@@ -15,10 +15,11 @@ FIRST_NAMES = {
     "priya", "rahul", "amit", "anita", "arjun", "deepa", "vikram", "neha", "rohan", "sneha", "aarav",
     "ananya", "jeel", "aarya", "aryaman", "fatima", "mohammed", "wei", "yuki", "hans", "ingrid", "pierre",
     "alice", "bob", "carol", "dave", "erin", "frank", "grace", "heidi", "ivan", "judy", "mallory", "oscar",
+    "sunita", "rajesh", "kavita", "suresh", "pooja", "ramesh", "meena", "sanjay", "rekha", "manoj", "asha",
 }
-HONORIFIC = re.compile(r"\b(?:Mr|Mrs|Ms|Dr|Prof)\.?\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?")
+HONORIFIC = re.compile(r"\b(?:Mr|Mrs|Ms|Dr|Prof|Smt|Shri|ANM|Nurse|Patient|Beneficiary)\.?\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?")
 CAP_NAME = re.compile(r"\b([A-Z][a-z]{2,})(\s+[A-Z][a-z]{2,})?\b")
-PHONE = re.compile(r"(?<!\w)(?:\+\d{1,3}[ -]?)?(?:\(\d{2,4}\)[ -]?)?\d{3,5}[ -]\d{3,4}[ -]?\d{0,4}(?!\w)")
+PHONE = re.compile(r"(?<!\w)(?:\+91[ -]?[6-9]\d{9}|(?:\+\d{1,3}[ -]?)?(?:\(\d{2,4}\)[ -]?)?\d{3,5}[ -]\d{3,4}[ -]?\d{0,4}|[6-9]\d{9})(?!\w)")
 
 _presidio = None
 if os.environ.get("WITH_NER") == "1":  # pragma: no cover - optional heavy dependency
@@ -57,5 +58,6 @@ def scrub(text: str) -> tuple[str, int]:
         return m.group(0)
 
     text = CAP_NAME.sub(cap, text)
-    text = PHONE.sub(repl, text) if re.search(r"\d{3,5}[ -]\d{3,4}", text) else text
+    if re.search(r"(?:\+91|\b[6-9]\d{9}\b|\d{3,5}[ -]\d{3,4})", text):
+        text = PHONE.sub(repl, text)
     return text, n

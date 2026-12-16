@@ -14,7 +14,7 @@ import time
 from datetime import datetime, timezone
 
 from pydantic import TypeAdapter, ValidationError
-from trustline_schema import MAX_RECORDS, Payload, Record, new_payload_id
+from trustline_schema import MAX_RECORDS, SCHEMA, Payload, Record, new_payload_id
 
 from ..models import Counters
 from ..redact.egress_guard import scan
@@ -97,7 +97,7 @@ class Policy:
     async def _seal(self, records: list[dict], refs: list[int]) -> None:
         redactions = sum(r.get("redacted", 0) for r in records if r["type"] == "event")
         body = {
-            "schema": "trustline.v1", "payload_id": str(new_payload_id()), "collector_id": self.collector_id,
+            "schema": SCHEMA, "payload_id": str(new_payload_id()), "collector_id": self.collector_id,
             "seq": 1, "region": self.region, "sent_ts": iso(time.time()), "redactions": redactions,
             "redactions_by_rule": self._rule_delta() if redactions else {}, "records": records,
         }

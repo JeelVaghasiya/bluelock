@@ -169,7 +169,7 @@ export default function IncidentPage() {
             </div>
           )}
 
-          <Panel title="Evidence" subtitle="each signal's weight = |z| / Σ|z| (security: risk)" pad={false}>
+          <Panel title="Incident Evidence Panel" subtitle="each signal's blame weight = |z| / Σ|z| (security: risk)">
             <table className="table">
               <thead>
                 <tr>
@@ -240,7 +240,7 @@ export default function IncidentPage() {
                       <div key={r.src} className="flex items-start gap-2 text-[12px]">
                         <X size={14} className="mt-0.5 shrink-0 text-poor" />
                         <Pseudo src={r.src} />
-                        <span className="text-t2">{r.why.replace(/(svc|link|h|ip):[0-9a-f]{12}/g, (m) => shortSrc(m))}</span>
+                        <span className="text-t2">{r.why.replace(/(svc|link|h|ip|dev|op):[0-9a-f]{12}/g, (m) => shortSrc(m))}</span>
                       </div>
                     ))}
                   </div>

@@ -1,5 +1,5 @@
 {
-  "schema": "trustline.v1",
+  "schema": "vaxline.v1",
   "payload_id": "01a1fc4d-f590-726b-b2a7-4de452e6b438",
   "collector_id": "col-ac01",
   "seq": 18234,

@@ -88,7 +88,7 @@ function layout(sources: Source[], groupBy: GroupBy, width: number, r: number) {
       placed.push({ src: s, x: cx + pad + hw / 2 + col * hw + (row % 2 ? hw / 2 : 0), y: cy + labelH + pad + r + row * vs });
     });
     const worst = items.reduce<HealthState>((acc, s) => (RANK[s.state] > RANK[acc] ? s.state : acc), "excellent");
-    const label = groupBy === "kind" ? { host: "Hosts", svc: "Services", link: "Network links" }[key] ?? key : key;
+    const label = groupBy === "kind" ? { host: "CCPs & Stores", svc: "Services", link: "Cell Towers & Uplinks", device: "ILRs / Feeders / Inverters" }[key] ?? key : key;
     boxes.push({ key, label, x: cx, y: cy, w, h, tint: groupBy === "state" ? FILL[key as HealthState] : GROUP_TINTS[gi % GROUP_TINTS.length], n, worst });
     cx += w + gap;
     rowH = Math.max(rowH, h);

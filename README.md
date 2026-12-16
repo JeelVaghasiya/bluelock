@@ -1,20 +1,20 @@
-# TrustLine
+# VaxLine
 
-**Privacy-first observability and AIOps for CICADA 2026.** A collector inside the customer's site keeps raw logs, payloads and secrets local. Only allow-listed, redacted, pseudonymous metadata crosses one mutual-TLS door to a multi-tenant SaaS. The SaaS turns that metadata into four-state health, correlated incidents and explainable, human-approved recommendations.
+**Local-first, tamper-evident observability and AIOps for India's eVIN Cold-Chain & Vaccine Network** (built on the TrustLine two-tier architecture). A lightweight collector at a District Vaccine Store or Cold Chain Point (CCP) keeps raw facility logs, staff phone numbers, patient/beneficiary text, and SIM/APN credentials local. Only allow-listed, redacted, pseudonymous cold-chain & network metadata (`vaxline.v1`) crosses one mutual-TLS door to the Regional Control Room (`ap-south`). The control room turns that metadata into four-state health, feeder/tower root-cause correlation, and human-approved cold-chain playbooks.
 
 ![SaaS overview](docs/images/saas-overview.png)
 
 ```
- TIER 1 - SITE (raw data never leaves)                         ║ H2 ║  TIER 2 - REGION ap-south (metadata only, multi-tenant)
+ TIER 1 - CCP / DISTRICT STORE (raw data never leaves)             ║ H2 ║  TIER 2 - REGIONAL CONTROL ROOM ap-south (metadata only)
                                                                ║mTLS║
- devices / organiser stream / simulator                        ║TLS ║
+ ILRs / freezers / inverters / modems / eVIN simulator         ║TLS ║
      │ H1 (push :8081, syslog :5514)                           ║1.3 ║
      ▼                                                         ║    ║
  collector  1 collect → 2 filter → 3 redact → 4 aggregate      ║    ║  nginx :8443 ─▶ ingest-api ─▶ NATS JetStream ─▶ writer ─▶ Postgres (RLS)
-            → 5 analyse (L0 security, fast path) → 6 policy ═══╬════╬═▶ (cert = identity)  (dedupe by payload_id)   aiops L1-L5 ─▶ incidents
-            (allow-list, egress guard) → 7 transmit (outbox)   ║    ║                                               health / sweeper ─▶ 4 states
+            → 5 analyse (drift, door-open, poll_spoof)         ║    ║  (cert = identity)  (dedupe by payload_id)   aiops L1-L5 ─▶ incidents
+            → 6 policy (vaxline.v1) → 7 transmit (outbox) ═════╬════╬═▶                                            health / sweeper ─▶ 4 states
      │                                                         ║    ║  api :8000 (JWT, tenant from token) ─▶ dashboard + AI Investigator
- raw.db · egress.db (hash chain) · outbox.db · state.db         ║    ║  control plane: tenant registry, CA, enrolment, revocation
+ raw.db · egress.db (hash chain) · outbox.db · state.db        ║    ║  control plane: tenant registry, CA, enrolment, revocation
  local UI :9090 (egress proof, raw vault, buffer, re-identify) ║    ║
 ```
 
@@ -31,7 +31,27 @@
 
 ## 1. Run it
 
-There are four ways to run TrustLine. All of them use the same code; only where the two tiers run changes.
+There are five ways to run VaxLine. All of them use the same code; only where the two tiers run changes.
+
+### Same-laptop quickstart (Windows / Linux)
+
+Run both Tier 2 (Regional Control Room) and Tier 1 (CCP Collector + eVIN Simulator) on the same machine:
+
+```powershell
+# Terminal 1 — Tier 2 Regional Control Room (:8000 dashboard, :8443 mTLS ingest)
+.venv\Scripts\python.exe scripts\native.py saas
+
+# Terminal 2 — Tier 1 CCP Collector (:9090) + eVIN Simulator Lab (:8090)
+.venv\Scripts\python.exe scripts\native.py site --profile standard --saas http://127.0.0.1:8000
+
+# Stop all local processes
+.venv\Scripts\python.exe scripts\native.py stop
+```
+
+Open:
+- **Regional Control Room:** <http://127.0.0.1:8000> (login `admin@acme.test`, password `DEMO_PASSWORD` from `.env`, default `trustline-demo`)
+- **Collector Local Proof UI:** <http://127.0.0.1:9090>
+- **eVIN Simulator Lab:** <http://127.0.0.1:8090> (fire `feeder_power_drop`, `cellular_blackout`, `compressor_drift`, `raw_patient_pii_injection`, `door_open_spike`, `poll_spoof`)
 
 | Mode | Tier 2 (SaaS) runs on | Tier 1 (site) runs on | Link between them |
 |---|---|---|---|

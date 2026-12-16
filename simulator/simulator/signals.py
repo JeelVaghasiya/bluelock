@@ -114,3 +114,84 @@ class ServiceState:
         ok = self.rng.random() > min(0.95, max(0.0, err - 0.02) * 10) if not faults.get("down") else False
         return {"error_rate": round(min(1.0, err), 5), "latency_ms": round(latency, 1),
                 "ok": bool(ok), "status": 200 if ok else 503}
+
+
+@dataclass
+class ColdChainUnitState:
+    """Realistic eVIN Ice-Lined Refrigerator, Deep Freezer, Inverter, and Cellular Modem state."""
+
+    rng: np.random.Generator
+    ilr_temp_c: float = 4.4
+    freezer_temp_c: float = -19.5
+    compressor_duty_pct: float = 36.0
+    inverter_battery_pct: float = 96.0
+    modem_rssi_dbm: float = -72.0
+    logger_hb_age_s: float = 3.0
+
+    def step(self, t: float, tz_h: float, faults: dict) -> dict[str, float]:
+        r = self.rng
+        d = diurnal(t, tz_h, peak_hour=15.0)
+        power_down = bool(faults.get("power_down"))
+        drift = float(faults.get("compressor_drift", 0.0))
+        door_sec = float(faults.get("door_open_sec", 0.0))
+        cell_down = bool(faults.get("cellular_blackout"))
+
+        # Mains power & inverter battery
+        grid_up = 0.0 if power_down else 1.0
+        if power_down:
+            self.inverter_battery_pct = max(5.0, self.inverter_battery_pct - 0.45)
+        else:
+            self.inverter_battery_pct = min(98.0, self.inverter_battery_pct + 0.15)
+
+        # Compressor duty cycle: rises on thermal drift or warm ambient, drops if battery depleted
+        duty_target = 34.0 + 14.0 * d + (32.0 if drift > 0 else 0.0) + (18.0 if power_down else 0.0)
+        if power_down and self.inverter_battery_pct < 15.0:
+            duty_target = 0.0
+        self.compressor_duty_pct += 0.15 * (duty_target - self.compressor_duty_pct) + float(r.normal(0, 1.2))
+        self.compressor_duty_pct = float(np.clip(self.compressor_duty_pct, 0.0, 100.0))
+
+        # ILR temperature (+2.0°C to +8.0°C nominal)
+        ambient_warm = 0.35 * d
+        if drift > 0:
+            self.ilr_temp_c = min(11.5, self.ilr_temp_c + drift + float(r.normal(0, 0.03)))
+        elif power_down:
+            self.ilr_temp_c = min(12.0, self.ilr_temp_c + 0.025 + float(r.normal(0, 0.03)))
+        elif door_sec > 0:
+            self.ilr_temp_c = 8.4 + float(r.normal(0, 0.08))
+        else:
+            target_ilr = 4.3 + ambient_warm
+            self.ilr_temp_c += 0.12 * (target_ilr - self.ilr_temp_c) + float(r.normal(0, 0.05))
+        self.ilr_temp_c = float(np.clip(self.ilr_temp_c, -5.0, 25.0))
+
+        # Deep freezer (-25.0°C to -15.0°C nominal)
+        if power_down:
+            self.freezer_temp_c = min(-10.0, self.freezer_temp_c + 0.03 + float(r.normal(0, 0.04)))
+        else:
+            self.freezer_temp_c += 0.1 * (-19.6 + 0.5 * d - self.freezer_temp_c) + float(r.normal(0, 0.06))
+
+        # Cellular backhaul
+        if cell_down:
+            rssi = -108.0 + float(r.normal(0, 1.5))
+            wan_lat = 950.0 + abs(float(r.normal(0, 80.0)))
+            wan_loss = float(np.clip(55.0 + float(r.normal(0, 10.0)), 35.0, 100.0))
+            self.logger_hb_age_s = min(300.0, self.logger_hb_age_s + 1.0)
+        else:
+            rssi = self.modem_rssi_dbm + float(r.normal(0, 1.2))
+            wan_lat = max(18.0, 46.0 + 18.0 * d + float(r.normal(0, 5.0)))
+            wan_loss = max(0.0, float(r.normal(0.15, 0.1)))
+            self.logger_hb_age_s = float(np.clip(2.5 + abs(float(r.normal(0, 0.8))), 0.5, 10.0))
+
+        gw_cpu_mem = float(np.clip(18.0 + 8.0 * d + float(r.normal(0, 1.1)), 5.0, 95.0))
+        return {
+            "ilr_temp_c": round(self.ilr_temp_c, 3),
+            "freezer_temp_c": round(self.freezer_temp_c, 3),
+            "compressor_duty_pct": round(self.compressor_duty_pct, 2),
+            "door_open_sec": round(door_sec, 1),
+            "grid_power_up": grid_up,
+            "inverter_battery_pct": round(self.inverter_battery_pct, 2),
+            "modem_rssi_dbm": round(rssi, 2),
+            "wan_latency_ms": round(wan_lat, 2),
+            "wan_packet_loss_pct": round(wan_loss, 2),
+            "logger_heartbeat_age_sec": round(self.logger_hb_age_s, 2),
+            "gateway_cpu_mem": round(gw_cpu_mem, 2),
+        }

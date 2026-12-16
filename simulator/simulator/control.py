@@ -24,9 +24,15 @@ from .logs import SECRETS
 COLLECTOR_LOCAL = os.environ.get("COLLECTOR_LOCAL", "http://127.0.0.1:9090")
 
 # ---------------------------------------------------------------- scenario metadata for the UI
-# kind -> (category, title, what you should see in TrustLine)
+# kind -> (category, title, what you should see in VaxLine)
 META: dict[str, tuple[str, str, str]] = {
-    "cpu_spike": ("Infrastructure", "CPU spike", "Host CPU breaches its threshold and the host turns Poor. A short spike under the persistence rule is suppressed as noise."),
+    "feeder_power_drop": ("Cold-Chain Power", "Substation Feeder B drop", "4 CCPs on Feeder B lose grid power, inverter batteries drain, and ILRs warm gradually. ONE correlated incident rooted at substation_feeder_b. Playbook: dispatch_mobile_cold_box."),
+    "cellular_blackout": ("Cellular Backhaul", "Cell Tower Block-C blackout", "WAN packet loss spikes and heartbeats go stale across 3 CCPs. Tier 1 buffers 10s windows in SQLite outbox and replays oldest-first upon reconnect with 0 duplicates. Playbook: alert_telecom_apn_failover."),
+    "compressor_drift": ("Cold-Chain Thermal", "ILR compressor drift", "ilr_temp_c creeps upward alongside rising compressor_duty_pct without power or door-open events; caught by ML baseline before breaching +8.0°C. Playbook: schedule_compressor_maintenance."),
+    "raw_patient_pii_injection": ("Privacy", "Patient/Staff PII & SIM/APN leak", "Injects beneficiary names, Aadhaar/ABHA IDs, ANM phone numbers, and SIM/APN keys into facility logs. Tier 1 scrubs/pseudonymises before egress; nothing sensitive crosses mTLS."),
+    "door_open_spike": ("Cold-Chain Thermal", "Door-open false-positive test", "Transient +1°C ILR spike during stock-handling door opening (<120s) that recovers within 2 windows; suppressed at Tier 1 without false excursion alert."),
+    "poll_spoof": ("Security", "Rogue Modbus/HTTP poll spoof", "Repeated unauthorized local polling attempts against gateway_01 flagged by L0 security as pattern='poll_spoof'."),
+    "cpu_spike": ("Infrastructure", "Gateway CPU spike", "Host CPU breaches its threshold and turns Poor. A short spike under the persistence rule is suppressed as noise."),
     "mem_leak": ("Infrastructure", "Memory leak", "Memory climbs steadily; L2/L3 models corroborate; incident on the host. Fix: restart_service."),
     "disk_fill": ("Infrastructure", "Disk filling", "Disk forecast shows time-to-full on the Overview; P3 incident. Fix: rotate_logs."),
     "latency_ramp": ("Network", "Uplink latency ramp", "RTT ramps over 60 s; after ~75 s dependent services error. ONE correlated incident, root cause = the link. Fix: failover_uplink."),
@@ -56,6 +62,20 @@ EXTRA = {  # collector-side knobs, shown alongside the simulator faults
 # ---------------------------------------------------------------- stories
 S = dict
 STORIES: list[dict] = [
+    S(id="evin_feeder", title="Feeder B power outage -> mobile cold box", minutes=3, blurb="Substation Feeder B drops across 4 CCPs; AIOps traces one root cause and tracks backup battery autonomy.", steps=[
+        S(at=0, op="inject", kind="feeder_power_drop", target="substation_feeder_b", label="Substation Feeder B loses grid power"),
+        S(at=40, op="note", label="Inspect Incident Evidence: 4 CCPs correlated under Feeder B"),
+    ]),
+    S(id="evin_cell_outbox", title="Cell Tower Block-C blackout -> SQLite replay", minutes=2, blurb="Cellular link disconnects; Tier 1 buffers 10s summaries in SQLite WAL and replays with 0 duplicates.", steps=[
+        S(at=0, op="inject", kind="cellular_blackout", target="cell_tower_block_c", duration_s=60, label="Cell Tower Block-C packet loss & WAN disconnect"),
+        S(at=5, op="outage", seconds=60, label="Tier 1 gateway enters store-and-forward SQLite buffering"),
+        S(at=70, op="note", label="WAN restored: outbox drains oldest-first with UUIDv7 deduplication"),
+    ]),
+    S(id="evin_pii_proof", title="Patient PII & SIM/APN firewall proof", minutes=1, blurb="Patient/beneficiary records, staff phones, and SIM/APN secrets injected at Tier 1; Egress Proof verifies zero leakage.", steps=[
+        S(at=0, op="inject", kind="raw_patient_pii_injection", label="Inject raw patient/beneficiary PII & SIM/APN tokens"),
+        S(at=8, op="leak", label="Code bug attempts to smuggle raw_msg field"),
+        S(at=16, op="boundary", test="bad_schema", label="Attempt unapproved field directly at ingest-api"),
+    ]),
     S(id="full", title="Full judge demo", minutes=7, blurb="Privacy, security, a cascading network fault and the trust boundary, in one run.", steps=[
         S(at=0, op="inject", kind="secret_in_log", target="github_token", label="A developer logs a GitHub token"),
         S(at=8, op="leak", label="A code bug adds a raw field to telemetry"),

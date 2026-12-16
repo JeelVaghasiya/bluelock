@@ -29,6 +29,14 @@ def merged_thresholds(doc: dict, tenant: str, db_override: dict | None = None) -
 
 
 def classify(value: float, th: dict) -> str:
+    if "min_fair" in th:
+        if value < th["min_fair"] or value > th["fair"]:
+            return "poor"
+        if value < th["min_good"] or value > th["good"]:
+            return "fair"
+        if value < th["min_excellent"] or value > th["excellent"]:
+            return "good"
+        return "excellent"
     if th.get("lower_is_worse"):
         if value >= th["excellent"]:
             return "excellent"
@@ -49,6 +57,8 @@ def classify(value: float, th: dict) -> str:
 def fmt(v: float, unit: str) -> str:
     if unit == "ratio":
         return f"{v:.3f}"
+    if unit in ("°C", "C"):
+        return f"{v:.1f}{unit}"
     if abs(v) >= 100:
         return f"{v:.0f}{unit}"
     return f"{v:.1f}{unit}"
@@ -70,8 +80,14 @@ class SourceHealth:
             return
         st = classify(value, th)
         unit = th.get("unit", record.get("unit", ""))
-        op = "<" if th.get("lower_is_worse") else ">="
-        bound = {"good": th["excellent"], "fair": th["good"], "poor": th["fair"]}.get(st)
+        if "min_fair" in th:
+            low_side = value < th["min_excellent"]
+            op = "<" if low_side else ">"
+            key_prefix = "min_" if low_side else ""
+            bound = {"good": th[f"{key_prefix}excellent"], "fair": th[f"{key_prefix}good"], "poor": th[f"{key_prefix}fair"]}.get(st)
+        else:
+            op = "<" if th.get("lower_is_worse") else ">="
+            bound = {"good": th["excellent"], "fair": th["good"], "poor": th["fair"]}.get(st)
         reason = (f"{metric} {stat} {fmt(value, unit)} {op} {fmt(float(bound), unit)} ({st})"
                   if bound is not None else f"{metric} {stat} {fmt(value, unit)} ({st})")
         self.signals[metric] = {"state": st, "value": round(value, 4), "stat": stat, "reason": reason,

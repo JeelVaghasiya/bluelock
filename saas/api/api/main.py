@@ -87,7 +87,7 @@ async def lifespan(_app: FastAPI):
     await REGIONS.close()
 
 
-app = FastAPI(title="TrustLine API", lifespan=lifespan, default_response_class=ORJSONResponse,
+app = FastAPI(title="VaxLine API", lifespan=lifespan, default_response_class=ORJSONResponse,
               docs_url="/api/docs", openapi_url="/api/openapi.json")
 
 
@@ -194,7 +194,7 @@ async def overview_series(user: User = Depends(tenant_user), minutes: int = 60):
             " FROM latency_samples WHERE at > $1 AND excluded IS NULL GROUP BY 1, 2 ORDER BY 1", t0, step))
         top = rows(await c.fetch(
             "SELECT DISTINCT ON (src, metric) src, metric, p95, avg FROM metrics WHERE event_ts > now() - interval"
-            " '1 minute' AND metric IN ('cpu','mem','disk','rtt','error_rate') ORDER BY src, metric, event_ts DESC"))
+            " '1 minute' AND metric IN ('ilr_temp_c','freezer_temp_c','inverter_battery_pct','wan_packet_loss_pct','wan_latency_ms','cpu','mem','disk','rtt','error_rate') ORDER BY src, metric, event_ts DESC"))
         disk = rows(await c.fetch(
             "SELECT src, avg FROM (SELECT DISTINCT ON (src) src, avg FROM metrics WHERE metric='disk_hours_to_full'"
             " AND event_ts > now() - interval '5 minutes' ORDER BY src, event_ts DESC) d ORDER BY avg LIMIT 5"))

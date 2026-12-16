@@ -23,16 +23,28 @@ import numpy as np
 ADAPT_WINDOWS = 120  # 10 min of 5 s windows
 
 # smallest deviation that can count as a move (stops z exploding on near-constant series, e.g. 0 errors/s)
-UNIT_FLOOR = {"cpu": 1.0, "mem": 0.5, "disk": 0.5, "rtt": 1.0, "jitter": 0.5, "loss": 0.2, "up": 0.01,
-              "error_rate": 0.002, "net_in": 1e4, "net_out": 1e4, "net_util": 0.2,
-              "io_latency": 0.5, "query_ms": 2.0, "repl_lag": 50.0, "cache_hit": 0.01, "apdex": 0.01,
-              "queue_depth": 50.0, "consumer_lag": 250.0, "if_errors": 1.0, "drops": 2.0, "capacity": 0.5,
-              "load": 0.1}
-STAT = {"cpu": "p95", "rtt": "p95", "jitter": "avg", "loss": "avg", "up": "min", "error_rate": "avg",
-        "mem": "avg", "disk": "max", "net_in": "avg", "net_out": "avg", "net_util": "avg",
-        "io_latency": "p95", "query_ms": "p95", "repl_lag": "avg", "cache_hit": "avg", "apdex": "avg",
-        "queue_depth": "max", "consumer_lag": "avg", "if_errors": "avg", "drops": "avg", "capacity": "max",
-        "load": "p95"}
+UNIT_FLOOR = {
+    "ilr_temp_c": 0.2, "freezer_temp_c": 0.3, "compressor_duty_pct": 2.0, "door_open_sec": 5.0,
+    "grid_power_up": 0.05, "inverter_battery_pct": 1.0,
+    "modem_rssi_dbm": 2.0, "wan_latency_ms": 10.0, "wan_packet_loss_pct": 1.0,
+    "logger_heartbeat_age_sec": 2.0, "gateway_cpu_mem": 1.0,
+    "cpu": 1.0, "mem": 0.5, "disk": 0.5, "rtt": 1.0, "jitter": 0.5, "loss": 0.2, "up": 0.01,
+    "error_rate": 0.002, "net_in": 1e4, "net_out": 1e4, "net_util": 0.2,
+    "io_latency": 0.5, "query_ms": 2.0, "repl_lag": 50.0, "cache_hit": 0.01, "apdex": 0.01,
+    "queue_depth": 50.0, "consumer_lag": 250.0, "if_errors": 1.0, "drops": 2.0, "capacity": 0.5,
+    "load": 0.1,
+}
+STAT = {
+    "ilr_temp_c": "max", "freezer_temp_c": "max", "compressor_duty_pct": "avg", "door_open_sec": "max",
+    "grid_power_up": "min", "inverter_battery_pct": "min",
+    "modem_rssi_dbm": "avg", "wan_latency_ms": "p95", "wan_packet_loss_pct": "avg",
+    "logger_heartbeat_age_sec": "max", "gateway_cpu_mem": "p95",
+    "cpu": "p95", "rtt": "p95", "jitter": "avg", "loss": "avg", "up": "min", "error_rate": "avg",
+    "mem": "avg", "disk": "max", "net_in": "avg", "net_out": "avg", "net_util": "avg",
+    "io_latency": "p95", "query_ms": "p95", "repl_lag": "avg", "cache_hit": "avg", "apdex": "avg",
+    "queue_depth": "max", "consumer_lag": "avg", "if_errors": "avg", "drops": "avg", "capacity": "max",
+    "load": "p95",
+}
 
 
 @dataclass
@@ -106,17 +118,19 @@ class Verdict:
 
 
 class BaselineBank:
-    def __init__(self, warmup_windows: int = 60, z_threshold: float = 3.0, need: int = 2, clear_after: int = 3):
+    def __init__(self, warmup_windows: int = 60, z_threshold: float = 3.0, need: int = 2, clear_after: int = 3,
+                 recent_win: int = 3):
         self.b: dict[tuple[str, str], Baseline] = {}
         self.warmup = warmup_windows
         self.zt = z_threshold
         self.need = need
         self.clear_after = clear_after
+        self.recent_win = recent_win
 
     def get(self, src: str, metric: str) -> Baseline:
         k = (src, metric)
         if k not in self.b:
-            self.b[k] = Baseline(metric)
+            self.b[k] = Baseline(metric, recent=deque(maxlen=self.recent_win))
         return self.b[k]
 
     def observe(self, src: str, metric: str, rec: dict) -> Verdict:

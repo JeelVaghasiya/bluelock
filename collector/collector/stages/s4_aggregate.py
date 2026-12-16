@@ -26,7 +26,10 @@ from ..models import CleanEvent, Counters
 
 LEVEL_RANK = {"info": 0, "warn": 1, "error": 2, "critical": 3}
 KEEPALIVE_S = 25
-DEADBAND = {"%": 0.05, "ratio": 0.0005, "ms": 0.01, "h": 0.5, "count": 0.0, "ops/s": 0.0, "B/s": 0.0}
+DEADBAND = {
+    "%": 0.05, "ratio": 0.0005, "ms": 0.01, "h": 0.5, "count": 0.0, "ops/s": 0.0, "B/s": 0.0,
+    "°C": 0.05, "C": 0.05, "dBm": 0.5, "s": 0.5,
+}
 
 
 def iso(ts: float) -> str:

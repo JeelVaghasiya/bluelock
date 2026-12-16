@@ -17,6 +17,9 @@ type Tab = "scenarios" | "stories" | "sla" | "boundary" | "live";
 const SITE = "acme";
 
 const CAT: Record<string, { color: string; icon: ReactNode }> = {
+  "Cold-Chain Power": { color: "#f59e0b", icon: <Zap size={15} /> },
+  "Cellular Backhaul": { color: "#14b8a6", icon: <Radio size={15} /> },
+  "Cold-Chain Thermal": { color: "#ef4444", icon: <Activity size={15} /> },
   Infrastructure: { color: "#4f8ff7", icon: <Server size={15} /> },
   Network: { color: "#14b8a6", icon: <Network size={15} /> },
   Application: { color: "#6366f1", icon: <AppWindow size={15} /> },
@@ -24,7 +27,7 @@ const CAT: Record<string, { color: string; icon: ReactNode }> = {
   Privacy: { color: "#8b5cf6", icon: <EyeOff size={15} /> },
   Delivery: { color: "#f59e0b", icon: <Truck size={15} /> },
 };
-const DEFAULT_TARGET: Record<string, string> = { host: "api-01", link: "uplink-1", svc: "api", rule: "github_token" };
+const DEFAULT_TARGET: Record<string, string> = { host: "district_store_01", link: "cell_tower_block_c", svc: "api", device: "ilr_unit_01", rule: "sim_apn_cred" };
 
 const store = {
   get: (k: string) => {
@@ -200,7 +203,7 @@ function Pipeline({ col, pts, state }: { col?: CollectorStatus; pts: LivePoint[]
         ["buffer", <span className={cx((col?.outbox?.depth ?? 0) > 0 && "text-fair")}>{col?.outbox?.depth ?? 0}</span>],
       ])}
       {pipe(saasOk, outage ? `OUTAGE ${outage}s` : "mTLS 1.3 · metadata", true)}
-      {node(<Cloud size={20} />, "TrustLine SaaS", col?.ingest_base ?? "…", saasOk, [
+      {node(<Cloud size={20} />, "VaxLine Control Room", col?.ingest_base ?? "…", saasOk, [
         ["acked", n0(c.acked ?? 0)],
         ["state", outage ? "simulated outage" : col?.saas?.reachable ? "reachable" : col?.saas?.reachable === false ? "unreachable" : "—"],
       ])}
@@ -248,7 +251,7 @@ function ScenarioCard({ s, active }: { s: Scenario; active?: { remaining_s: numb
       </div>
       <p className="mt-2 text-[12px] leading-snug text-t2">{s.what}</p>
       <div className="mt-2 rounded-md border border-line bg-panel-2 px-2.5 py-1.5 text-[11.5px] leading-snug text-t2">
-        <span className="font-semibold text-t1">Expect in TrustLine: </span>
+        <span className="font-semibold text-t1">Expect in VaxLine: </span>
         {s.expect}
       </div>
       <div className="mt-auto space-y-2 pt-3">

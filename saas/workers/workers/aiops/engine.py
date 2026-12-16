@@ -14,11 +14,19 @@ from .correlate import Alert, Correlator, Incident
 from .explain import explain
 from .models import HST, AutoEncoder, features_for
 
-MODEL_METRICS = {"cpu", "mem", "disk", "net_util", "rtt", "loss", "jitter", "up", "error_rate"}
-L1_METRICS = {"cpu", "mem", "disk", "rtt", "loss", "jitter", "up", "error_rate", "net_util",
-              # wider estate: the signals that mean trouble (pure volume metrics such as qps or iops are context)
-              "io_latency", "query_ms", "repl_lag", "cache_hit", "apdex", "queue_depth", "consumer_lag",
-              "if_errors", "drops"}
+MODEL_METRICS = {
+    "ilr_temp_c", "freezer_temp_c", "compressor_duty_pct", "grid_power_up", "inverter_battery_pct",
+    "modem_rssi_dbm", "wan_latency_ms", "wan_packet_loss_pct", "gateway_cpu_mem",
+    "cpu", "mem", "disk", "net_util", "rtt", "loss", "jitter", "up", "error_rate",
+}
+L1_METRICS = {
+    "ilr_temp_c", "freezer_temp_c", "compressor_duty_pct", "grid_power_up", "inverter_battery_pct",
+    "modem_rssi_dbm", "wan_latency_ms", "wan_packet_loss_pct", "logger_heartbeat_age_sec", "gateway_cpu_mem",
+    "cpu", "mem", "disk", "rtt", "loss", "jitter", "up", "error_rate", "net_util",
+    # wider estate: the signals that mean trouble (pure volume metrics such as qps or iops are context)
+    "io_latency", "query_ms", "repl_lag", "cache_hit", "apdex", "queue_depth", "consumer_lag",
+    "if_errors", "drops",
+}
 
 
 @dataclass
@@ -45,12 +53,13 @@ class TenantEngine:
     def __init__(self, tenant: str, playbook: dict, warmup_windows: int = 60, seq_start: int = 0):
         self.tenant = tenant
         self.playbook = playbook
-        self.bank = BaselineBank(warmup_windows=warmup_windows)
+        self.bank = BaselineBank(warmup_windows=warmup_windows, z_threshold=3.0, need=3, recent_win=5)
         self.hst = HST(warmup=warmup_windows)
         self.ae = AutoEncoder(min_train=max(30, warmup_windows))
         self.corr = Correlator(seq_start)
         self.vectors: dict[tuple[str, str], dict[str, float]] = defaultdict(dict)
         self.model_flags: dict[str, dict] = {}  # src -> latest {"L2": {...}, "L3": {...}}
+        self.latest_metrics: dict[tuple[str, str], float] = {}  # (src, metric) -> latest value
         self.active: dict[tuple[str, str], Alert] = {}
         self.noise = Noise()
 
@@ -63,7 +72,7 @@ class TenantEngine:
             return
         key = (src, event_ts)
         self.vectors[key][metric] = value
-        keys = features_for(src)
+        keys = features_for(src, set(self.vectors[key]))
         if keys and all(k in self.vectors[key] for k in keys):
             vec = self.vectors.pop(key)
             flags = {}
@@ -81,6 +90,7 @@ class TenantEngine:
     def on_metric(self, rec: dict, now: datetime) -> list[Out]:
         src, metric = rec["src"], rec["metric"]
         stat_val = rec.get("avg")
+        self.latest_metrics[(src, metric)] = float(rec.get("max") if metric in ("ilr_temp_c", "freezer_temp_c") and rec.get("max") is not None else stat_val)
         self._models(src, rec["event_ts"], metric, float(stat_val))
         if metric not in L1_METRICS or rec.get("rev", 0) > 0 or (metric == "net_util" and src.startswith("dev:")):
             return []
@@ -132,7 +142,7 @@ class TenantEngine:
         inc, created = self.corr.add(a, now)
         if created:
             self.noise.incidents += 1
-        ev = explain(inc, self.corr, self.playbook)
+        ev = explain(inc, self.corr, self.playbook, latest_metrics=self.latest_metrics)
         return [Out("alert", inc, a), Out("incident", inc, a, created, ev)]
 
     def tick(self, now: datetime) -> list[Out]:

@@ -11,6 +11,8 @@ import re
 from .pseudonym import EMAIL, IPV4
 from .rules import MARKER, RULES
 
+INDIAN_PHONE = re.compile(r"(?<!\w)(?:\+91[ -]?[6-9]\d{9}|(?:phone|mobile|mob|tel|contact)\s*[=:]\s*[6-9]\d{9})(?!\w)", re.I)
+
 SKIP_KEYS = {"payload_id", "finding_id", "action_id", "sent_ts", "event_ts", "collect_ts", "breach_ts",
              "config_hash", "template_id"}
 
@@ -46,4 +48,6 @@ def scan(payload: dict) -> str | None:
             return f"raw_ipv4@{key}"
         if EMAIL.search(clean):
             return f"raw_email@{key}"
+        if INDIAN_PHONE.search(clean):
+            return f"raw_phone@{key}"
     return None

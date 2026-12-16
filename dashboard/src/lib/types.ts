@@ -1,6 +1,6 @@
 export type HealthState = "excellent" | "good" | "fair" | "poor";
 export type Severity = "critical" | "high" | "medium" | "low" | "info";
-export type Kind = "host" | "svc" | "link" | "ip" | "user" | "other";
+export type Kind = "host" | "svc" | "link" | "device" | "ip" | "user" | "other";
 
 export interface Signal {
   state: HealthState;

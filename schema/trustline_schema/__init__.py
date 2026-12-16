@@ -8,6 +8,7 @@ from .v1 import (
     HeartbeatRecord,
     MetricRecord,
     Payload,
+    PayloadEnvelope,
     Record,
     TopoEdge,
     TopologyRecord,
@@ -15,7 +16,7 @@ from .v1 import (
 )
 
 __all__ = [
-    "SCHEMA", "MAX_RECORDS", "Payload", "Record", "MetricRecord", "FindingRecord",
+    "SCHEMA", "MAX_RECORDS", "Payload", "PayloadEnvelope", "Record", "MetricRecord", "FindingRecord",
     "EventRecord", "HeartbeatRecord", "TopologyRecord", "TopoNode", "TopoEdge",
     "ActionResultRecord", "code", "new_payload_id", "short",
 ]

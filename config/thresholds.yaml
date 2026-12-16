@@ -1,9 +1,44 @@
-# Four health states. A value is Excellent if better than `excellent`, Good if better than
-# `good`, Fair if better than `fair`, otherwise Poor. `lower_is_worse` flips the comparison.
-version: 1
+# VaxLine eVIN Cold-Chain & Network Health Thresholds (Four-state model: Excellent, Good, Fair, Poor).
+# Two-sided thermal bands use min_excellent / min_good / min_fair alongside excellent / good / fair.
+# `lower_is_worse: true` flips single-sided comparisons (e.g. inverter_battery_pct, modem_rssi_dbm, grid_power_up).
+version: 2
 stale_after_s: 30
 offline_after_s: 45
 signals:
+  # ---- eVIN Cold-Chain Thermal & Equipment ----
+  ilr_temp_c:
+    stat: max
+    min_excellent: 2.5
+    min_good: 2.2
+    min_fair: 2.0
+    excellent: 6.5
+    good: 7.5
+    fair: 8.0
+    unit: "°C"
+  freezer_temp_c:
+    stat: max
+    min_excellent: -23.0
+    min_good: -24.0
+    min_fair: -25.0
+    excellent: -17.0
+    good: -16.0
+    fair: -15.0
+    unit: "°C"
+  compressor_duty_pct: {stat: avg, excellent: 55, good: 75, fair: 90, unit: "%"}
+  door_open_sec:       {stat: max, excellent: 30, good: 90, fair: 120, unit: "s"}
+
+  # ---- eVIN Power & Inverter Backup ----
+  grid_power_up:        {stat: min, excellent: 1.0, good: 0.99, fair: 0.5, unit: ratio, lower_is_worse: true}
+  inverter_battery_pct: {stat: min, excellent: 80,  good: 50,   fair: 20,  unit: "%",   lower_is_worse: true}
+
+  # ---- eVIN Cellular/GPRS Backhaul & Gateway ----
+  modem_rssi_dbm:           {stat: avg, excellent: -75, good: -90, fair: -102, unit: "dBm", lower_is_worse: true}
+  wan_latency_ms:           {stat: p95, excellent: 120, good: 300, fair: 800,  unit: ms}
+  wan_packet_loss_pct:      {stat: avg, excellent: 1.0, good: 5.0, fair: 30.0, unit: "%"}
+  logger_heartbeat_age_sec: {stat: max, excellent: 15,  good: 30,  fair: 60,   unit: "s"}
+  gateway_cpu_mem:          {stat: p95, excellent: 65,  good: 80,  fair: 90,   unit: "%"}
+
+  # ---- Generic / Gateway OS & Network compatibility ----
   cpu:        {stat: p95, excellent: 60,   good: 80,   fair: 90,   unit: "%"}
   mem:        {stat: avg, excellent: 70,   good: 80,   fair: 90,   unit: "%"}
   disk:       {stat: max, excellent: 70,   good: 80,   fair: 90,   unit: "%", poor_if_hours_to_full_lt: 24}
@@ -11,23 +46,19 @@ signals:
   loss:       {stat: avg, excellent: 0.5,  good: 1,    fair: 3,    unit: "%"}
   up:         {stat: min, excellent: 1.0,  good: 0.99, fair: 0.95, unit: ratio, lower_is_worse: true}
   error_rate: {stat: avg, excellent: 0.01, good: 0.02, fair: 0.05, unit: ratio}
-  # compute
   load:       {stat: p95, excellent: 1.0,  good: 1.5,  fair: 2.0,  unit: ratio}
-  # web apps
   apdex:      {stat: avg, excellent: 0.94, good: 0.85, fair: 0.7,  unit: ratio, lower_is_worse: true}
-  # databases
   query_ms:   {stat: p95, excellent: 20,   good: 40,   fair: 80,   unit: ms}
   repl_lag:   {stat: avg, excellent: 500,  good: 1000, fair: 3000, unit: ms}
   cache_hit:  {stat: avg, excellent: 0.9,  good: 0.8,  fair: 0.6,  unit: ratio, lower_is_worse: true}
-  # other applications
   queue_depth:  {stat: max, excellent: 500,  good: 2000,  fair: 10000, unit: count}
   consumer_lag: {stat: avg, excellent: 2000, good: 10000, fair: 30000, unit: ms}
-  # storage
   io_latency: {stat: p95, excellent: 6,    good: 10,   fair: 20,   unit: ms}
   capacity:   {stat: max, excellent: 75,   good: 85,   fair: 95,   unit: "%"}
-  # network devices
   if_errors:  {stat: avg, excellent: 1,    good: 5,    fair: 20,   unit: ops/s}
   drops:      {stat: avg, excellent: 5,    good: 20,   fair: 50,   unit: ops/s}
+
 overrides:
   globex:
+    ilr_temp_c: {excellent: 6.0, good: 7.0, fair: 8.0}
     cpu: {excellent: 50, good: 70, fair: 85}

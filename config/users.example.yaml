@@ -4,4 +4,4 @@ users:
   - {email: admin@acme.test, tenant: acme, role: tenant-admin, scrypt: ""}
   - {email: viewer@acme.test, tenant: acme, role: tenant-viewer, scrypt: ""}
   - {email: admin@globex.test, tenant: globex, role: tenant-admin, scrypt: ""}
-  - {email: ops@trustline.test, tenant: "*", role: platform-ops, scrypt: ""}
+  - {email: ops@vaxline.test, tenant: "*", role: platform-ops, scrypt: ""}

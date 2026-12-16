@@ -16,14 +16,14 @@ import { SourcePanel } from "./SourcePanel";
 
 const NAV: { to: string; label: string; icon: ReactNode; group?: string }[] = [
   { to: "/", label: "Overview", icon: <LayoutDashboard size={18} /> },
-  { to: "/infrastructure", label: "Infrastructure", icon: <Hexagon size={18} /> },
-  { to: "/metrics", label: "Metrics", icon: <Activity size={18} /> },
-  { to: "/network", label: "Service map", icon: <Network size={18} /> },
+  { to: "/infrastructure", label: "Cold-Chain Fleet", icon: <Hexagon size={18} /> },
+  { to: "/metrics", label: "Telemetry", icon: <Activity size={18} /> },
+  { to: "/network", label: "Dependency Map", icon: <Network size={18} /> },
   { to: "/events", label: "Events", icon: <ScrollText size={18} /> },
-  { to: "/security", label: "Security", icon: <ShieldAlert size={18} /> },
+  { to: "/security", label: "Gateway Security", icon: <ShieldAlert size={18} /> },
   { to: "/incidents", label: "Incidents", icon: <BellRing size={18} /> },
-  { to: "/fleet", label: "Fleet", icon: <Server size={18} />, group: "trust" },
-  { to: "/trust", label: "Trust Center", icon: <ShieldCheck size={18} />, group: "trust" },
+  { to: "/fleet", label: "CCP Fleet & Outbox", icon: <Server size={18} />, group: "trust" },
+  { to: "/trust", label: "Privacy & Trust", icon: <ShieldCheck size={18} />, group: "trust" },
   { to: "/slo", label: "Real-time SLOs", icon: <Gauge size={18} />, group: "trust" },
   { to: "/audit", label: "Audit log", icon: <FileClock size={18} />, group: "trust" },
   { to: "/settings", label: "Settings", icon: <Settings size={18} />, group: "trust" },
@@ -37,7 +37,7 @@ function Logo({ collapsed }: { collapsed: boolean }) {
         <path d="M6 17h20" stroke="white" strokeWidth="3" strokeLinecap="round" />
         <path d="M16 7v18" stroke="#fbbf24" strokeWidth="3" strokeLinecap="round" />
       </svg>
-      {!collapsed && <span className="text-[15px] font-bold tracking-tight text-white">TrustLine</span>}
+      {!collapsed && <span className="text-[15px] font-bold tracking-tight text-white">VaxLine</span>}
     </div>
   );
 }
@@ -140,7 +140,7 @@ function TopBar() {
         <Boxes size={15} className="text-t3" />
         <span className="text-t3">{me?.tenant_name ?? me?.tenant ?? "…"}</span>
         <span className="text-t3">/</span>
-        <span className="truncate font-semibold">{TITLES[base] ?? (base === "/incidents" ? "Incidents" : "TrustLine")}</span>
+        <span className="truncate font-semibold">{TITLES[base] ?? (base === "/incidents" ? "Incidents" : "VaxLine")}</span>
       </div>
       <div className="ml-auto flex items-center gap-2">
         {isMock() && <span className="rounded-full bg-boundary/15 px-2.5 py-1 text-[11px] font-semibold text-boundary">DEMO DATA</span>}

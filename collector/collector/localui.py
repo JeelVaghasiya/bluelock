@@ -51,7 +51,7 @@ from .stores import Stores
 
 def build_app(s: Settings, stores: Stores, c: Counters, tx: Transmit, policy: Policy, collect: Collect,
               pseudo: Pseudonymizer, organiser_stats: dict, action_log: list, queues: dict) -> FastAPI:
-    app = FastAPI(title="TrustLine collector - on-site UI", docs_url="/local/docs", openapi_url="/local/openapi.json")
+    app = FastAPI(title="VaxLine collector - on-site UI", docs_url="/local/docs", openapi_url="/local/openapi.json")
 
     @app.get("/local/status")
     async def status():

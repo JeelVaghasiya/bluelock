@@ -9,13 +9,22 @@ import { PALETTE } from "@/charts/EChart";
 import { Panel, Pseudo, Skeleton, StateBadge } from "@/components/ui";
 
 const BY_KIND: Record<string, string[]> = {
-  host: ["cpu", "mem", "disk", "load"],
+  host: ["ilr_temp_c", "freezer_temp_c", "compressor_duty_pct", "grid_power_up", "inverter_battery_pct", "wan_packet_loss_pct", "gateway_cpu_mem"],
   svc: ["error_rate", "rtt", "up"],
-  link: ["rtt", "loss", "jitter"],
-  device: ["net_util", "if_errors", "drops", "cpu"],
+  link: ["wan_packet_loss_pct", "wan_latency_ms", "modem_rssi_dbm", "rtt", "loss"],
+  device: ["ilr_temp_c", "freezer_temp_c", "compressor_duty_pct", "door_open_sec", "grid_power_up", "inverter_battery_pct"],
 };
-// what matters differs by what a component IS: a database is read by query time, a SAN by I/O latency
+// what matters differs by what a component IS: an ILR is tracked by temp & compressor duty; a feeder by grid power & battery
 const BY_ROLE: Record<string, Record<string, string[]>> = {
+  host: {
+    ccp: ["ilr_temp_c", "freezer_temp_c", "compressor_duty_pct", "grid_power_up", "inverter_battery_pct", "wan_packet_loss_pct", "modem_rssi_dbm", "logger_heartbeat_age_sec"],
+    district_store: ["ilr_temp_c", "freezer_temp_c", "compressor_duty_pct", "grid_power_up", "inverter_battery_pct", "gateway_cpu_mem"],
+    gateway: ["gateway_cpu_mem", "wan_latency_ms", "wan_packet_loss_pct", "modem_rssi_dbm", "logger_heartbeat_age_sec"],
+  },
+  link: {
+    cell_tower: ["wan_packet_loss_pct", "wan_latency_ms", "modem_rssi_dbm"],
+    uplink: ["rtt", "loss", "jitter"],
+  },
   svc: {
     db: ["query_ms", "qps", "db_conns", "repl_lag", "cache_hit", "error_rate"],
     cache: ["cache_hit", "evictions", "req_rate", "error_rate"],
@@ -26,6 +35,10 @@ const BY_ROLE: Record<string, Record<string, string[]>> = {
     compute: ["req_rate", "error_rate", "up"],
   },
   device: {
+    ilr: ["ilr_temp_c", "compressor_duty_pct", "door_open_sec"],
+    freezer: ["freezer_temp_c", "compressor_duty_pct", "door_open_sec"],
+    feeder: ["grid_power_up", "inverter_battery_pct"],
+    inverter: ["grid_power_up", "inverter_battery_pct"],
     storage: ["io_latency", "iops", "io_bytes", "queue_depth", "capacity"],
     network: ["net_util", "if_errors", "drops", "sessions", "cpu"],
   },

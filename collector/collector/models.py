@@ -22,10 +22,10 @@ class RawEvent:
 @dataclass(slots=True)
 class ParsedEvent:
     rid: int
-    kind: Literal["sample", "log", "auth"]
+    kind: Literal["sample", "log", "auth", "poll_spoof"]
     event_ts: float
     collect_ts: float
-    entity_prefix: str = "h"  # h | svc | link
+    entity_prefix: str = "h"  # h | svc | link | dev | op
     entity: str = ""
     metric: str | None = None
     value: float | None = None
@@ -36,15 +36,16 @@ class ParsedEvent:
     auth_user: str | None = None
     auth_ip: str | None = None
     auth_outcome: Literal["fail", "success"] | None = None
+    operator_id: str | None = None
 
 
 @dataclass(slots=True)
 class CleanEvent:
     rid: int
-    kind: Literal["sample", "log", "auth"]
+    kind: Literal["sample", "log", "auth", "poll_spoof"]
     event_ts: float
     collect_ts: float
-    src: str  # HMAC code, e.g. h:9c1e4a7b20f1
+    src: str  # HMAC code, e.g. dev:9c1e4a7b20f1
     metric: str | None = None
     value: float | None = None
     unit: str | None = None
@@ -57,6 +58,7 @@ class CleanEvent:
     user_code: str | None = None
     ip_code: str | None = None
     auth_outcome: str | None = None
+    op_code: str | None = None
 
 
 @dataclass
@@ -81,6 +83,8 @@ class Counters:
     late_revisions: int = 0
     late_beyond_horizon: int = 0
     findings: int = 0
+    door_open_suppressed: int = 0
+    poll_spoof_findings: int = 0
     records_out: int = 0
     payloads_sealed: int = 0
     blocked_total: int = 0

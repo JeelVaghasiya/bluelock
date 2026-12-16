@@ -75,6 +75,9 @@ def load() -> Settings:
         key = key_hex.encode()
     raw_cfg = b"".join((config_dir / n).read_bytes() for n in ("collector.yaml", "thresholds.yaml")
                        if (config_dir / n).exists())
+    topo_path = Path(env("SITE_DIR", str(config_dir / "site"))) / "topology.yaml"
+    if not topo_path.exists():
+        topo_path = config_dir / "topology.yaml"
     s = Settings(
         site=env("SITE", "acme"),
         collector_id=env("COLLECTOR_ID", "col-ac01"),
@@ -90,13 +93,13 @@ def load() -> Settings:
         config_dir=config_dir,
         cert_dir=Path(env("CERT_DIR", "/certs/client")),
         ca_file=Path(env("CA_FILE", "/certs/ca.crt")),
-        window_s=int(env("WINDOW_SECONDS", cfg.get("window_s", 5))),
+        window_s=int(env("WINDOW_SECONDS", cfg.get("window_s", 10))),
         batch_ms=int(env("BATCH_INTERVAL_MS", cfg.get("batch_ms", 1000))),
         heartbeat_s=int(env("HEARTBEAT_SECONDS", cfg.get("heartbeat_s", 5))),
         warmup_s=int(env("WARMUP_SECONDS", 300)),
         cfg=cfg,
         thresholds=_yaml(config_dir / "thresholds.yaml"),
-        topology=_yaml(Path(env("SITE_DIR", str(config_dir / "site"))) / "topology.yaml"),
+        topology=_yaml(topo_path),
         organiser=_yaml(config_dir / "organiser_mapping.yaml"),
         config_hash=hashlib.sha256(raw_cfg).hexdigest()[:12],
     )

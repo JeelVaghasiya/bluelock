@@ -91,7 +91,7 @@ async def _retry(fn, what: str, tries: int = 60):
     raise SystemExit(f"{what} unavailable")
 
 
-app = FastAPI(title="TrustLine ingest-api", lifespan=lifespan, docs_url=None, redoc_url=None)
+app = FastAPI(title="VaxLine ingest-api", lifespan=lifespan, docs_url=None, redoc_url=None)
 
 
 def err(status: int, code: str, detail: str = "") -> JSONResponse:

@@ -50,8 +50,10 @@ def topology_record(s: Settings, pseudo: Pseudonymizer) -> dict | None:
         return None
     prefix = {"host": "h", "svc": "svc", "link": "link", "device": "dev"}
     kinds = {n["name"]: n.get("kind", "host") for n in nodes}
-    roles = {"web", "api", "db", "gateway", "uplink", "worker", "other", "compute", "storage", "network", "cache",
-             "queue"}
+    roles = {
+        "web", "api", "db", "gateway", "uplink", "worker", "other", "compute", "storage", "network", "cache",
+        "queue", "feeder", "cell_tower", "ccp", "district_store", "ilr", "freezer", "inverter", "sensor", "modem",
+    }
 
     def code(name: str) -> str:
         return pseudo.code(prefix.get(kinds.get(name, "host"), "h"), name)

@@ -88,7 +88,8 @@ def sh(cmd: str, check: bool = True, **kw) -> subprocess.CompletedProcess:
 def spawn(name: str, args: list[str], env: dict, cwd: Path) -> subprocess.Popen:
     LOGS.mkdir(parents=True, exist_ok=True)
     log = open(LOGS / f"{name}.log", "ab")
-    full = {**os.environ, "PYTHONUNBUFFERED": "1", **env}
+    full = {**os.environ, "PYTHONUNBUFFERED": "1", "NO_PROXY": "127.0.0.1,localhost,nginx-ap",
+            "no_proxy": "127.0.0.1,localhost,nginx-ap", **env}
     kw = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
     p = subprocess.Popen(args, cwd=cwd, env=full, stdout=log, stderr=subprocess.STDOUT, **kw)
     (RUN / "pids").mkdir(parents=True, exist_ok=True)
@@ -395,11 +396,14 @@ CREATE INDEX IF NOT EXISTS received_payloads_seq_idx ON received_payloads (tenan
 def nginx_conf(listen: str = "8443") -> Path:
     tpl = (ROOT / "deploy" / "nginx" / "templates" / "ingest.conf.template").read_text(encoding="utf-8")
     srv = (CERTS / "servers" / "nginx-ap").as_posix()
+    ca = (CERTS / "ca.crt").as_posix()
     run, logs = RUN.as_posix(), LOGS.as_posix()
     tpl = (tpl.replace("${TL_SERVER_NAME}", "nginx-ap bore.pub").replace("${TL_UPSTREAM}", "127.0.0.1:8001")
-           .replace("${TL_REGION}", "ap-south").replace("/etc/nginx/certs/server/", f"{srv}/")
-           .replace("/etc/nginx/certs/ca.crt", (CERTS / "ca.crt").as_posix()))
-    tpl = re.sub(r"\n\s*resolver [^\n]*", "", tpl).replace("access_log /dev/stdout tl;", f"access_log {logs}/nginx-access.log tl;")
+           .replace("${TL_REGION}", "ap-south")
+           .replace("/etc/nginx/certs/server/server.crt", f'"{srv}/server.crt"')
+           .replace("/etc/nginx/certs/server/server.key", f'"{srv}/server.key"')
+           .replace("/etc/nginx/certs/ca.crt", f'"{ca}"'))
+    tpl = re.sub(r"\n\s*resolver [^\n]*", "", tpl).replace("access_log /dev/stdout tl;", f'access_log "{logs}/nginx-access.log" tl;')
     tpl = tpl.replace("listen 8443 ssl", f"listen {listen} ssl")
     # Compatibility with nginx < 1.25.1 (e.g. Ubuntu 22.04 / Colab default nginx 1.18):
     # 'http2 on;' directive was added in 1.25.1; older versions require 'listen ... http2;'
@@ -408,19 +412,20 @@ def nginx_conf(listen: str = "8443") -> Path:
     conf = RUN / "nginx.conf"
     tmp = f"{run}/nginx-tmp"
     conf.write_text(f"""worker_processes 1;
-pid {run}/nginx.pid;
-error_log {logs}/nginx-error.log warn;
+pid "{run}/nginx.pid";
+error_log "{logs}/nginx-error.log" warn;
 events {{ worker_connections 512; }}
 http {{
-  client_body_temp_path {tmp}/body;
-  proxy_temp_path {tmp}/proxy;
-  fastcgi_temp_path {tmp}/fastcgi;
-  uwsgi_temp_path {tmp}/uwsgi;
-  scgi_temp_path {tmp}/scgi;
+  client_body_temp_path "{tmp}/body";
+  proxy_temp_path "{tmp}/proxy";
+  fastcgi_temp_path "{tmp}/fastcgi";
+  uwsgi_temp_path "{tmp}/uwsgi";
+  scgi_temp_path "{tmp}/scgi";
 {tpl}
 }}
 """, encoding="utf-8")
     (RUN / "nginx-tmp").mkdir(parents=True, exist_ok=True)
+    (BIN / "nginx" / "logs").mkdir(parents=True, exist_ok=True)
     return conf
 
 

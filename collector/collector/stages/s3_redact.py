@@ -44,6 +44,10 @@ class Redact:
             ce.user_code = self.pseudo.code("u", p.auth_user or "unknown")
             ce.ip_code = self.pseudo.code("ip", p.auth_ip or "0.0.0.0")
             ce.auth_outcome = p.auth_outcome
+        elif p.kind == "poll_spoof":
+            ce.ip_code = self.pseudo.code("ip", p.auth_ip or "0.0.0.0")
+            if p.operator_id:
+                ce.op_code = self.pseudo.code("op", p.operator_id)
         return ce
 
     async def span_flusher(self) -> None:

@@ -31,25 +31,25 @@ export default function Fleet() {
         </div>
       )}
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-        <KpiTile label="Collectors online" value={online} tone={online === cs.length ? "good" : "bad"} sub={`${cs.length} registered · scope ${data.scope}`} />
-        <KpiTile label="Buffered payloads" value={buffered} tone={buffered ? "warn" : "brand"} sub="sealed on-site, waiting for the SaaS" />
-        <KpiTile label="Sequence gaps" value={gaps} tone={gaps ? "bad" : "good"} sub="per-collector seq ledger" />
+        <KpiTile label="CCP Gateways online" value={online} tone={online === cs.length ? "good" : "bad"} sub={`${cs.length} registered · scope ${data.scope}`} />
+        <KpiTile label="Outbox buffer depth" value={buffered} tone={buffered ? "warn" : "brand"} sub="sealed in SQLite WAL, waiting for WAN" />
+        <KpiTile label="Sequence gaps" value={gaps} tone={gaps ? "bad" : "good"} sub="per-gateway seq ledger" />
         <KpiTile label="Duplicates dropped" value={dups} tone="calm" sub="JetStream window + DB unique key" />
       </div>
-      <Panel title="Collectors" subtitle={drift ? `${drift} collector(s) with config drift` : "versions and config hashes in sync"} pad={false}>
+      <Panel title="CCP Gateways (Fleet Health)" subtitle={drift ? `${drift} gateway(s) with config drift` : "online/offline status, last-seen age, outbox buffer depth, and clock skew"} pad={false}>
         <table className="table">
           <thead>
             <tr>
-              {ops && <th>Tenant</th>}
-              <th>Collector</th>
-              <th>Region</th>
-              <th>State</th>
-              <th>Last heartbeat</th>
+              {ops && <th>District / State</th>}
+              <th>CCP Gateway</th>
+              <th>Control Room</th>
+              <th>Status</th>
+              <th>Last-seen age</th>
               <th>Version</th>
               <th>Config</th>
               <th className="text-right">CPU</th>
               <th className="text-right">Mem</th>
-              <th className="text-right">Buffer</th>
+              <th className="text-right">Outbox depth</th>
               <th className="text-right">Seq acked / assigned</th>
               <th className="text-right">Clock skew</th>
             </tr>

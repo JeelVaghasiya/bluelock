@@ -65,14 +65,14 @@ export async function get<T>(path: string, init?: RequestInit): Promise<T> {
 
 // ------------------------------------------------------------------ demo data
 const RAW_LINES = [
-  "Mar 03 10:42:17 web-01 sshd[811]: Failed password for alice from 203.0.113.77 port 51234 ssh2",
-  "2026-11-21T10:42:17Z api-01 app: using credentials token=ghp_9fT2kLmQ8xZr4VbN1sPq7WcEy3HdJa6UoRiK",
-  "2026-11-21T10:42:18Z api-02 app: GET /api/v2/orders/88213 200 34ms user=bob@acme.example",
-  "2026-11-21T10:42:18Z db-01 pg: slow query took 812ms on db-01.acme.local",
-  "2026-11-21T10:42:19Z worker-03 app: aws key AKIAIOSFODNN7EXAMPLE loaded for backup job",
-  "2026-11-21T10:42:19Z api-01 app: contact Priya Sharma at priya.s@acme.example about invoice 1182",
+  "2026-12-13T10:42:17Z ccp_phc_01 evin: beneficiary=Aarav Sharma abha=27-4411-8822-1190 phone=+91-9876543210",
+  "2026-12-13T10:42:17Z gateway_01 gprs: dial error apn_pass=VaxGprs#2026 sim_pin=849201 logger_id=LOG-PUNE-01",
+  "2026-12-13T10:42:18Z district_store_01 modbus: Unauthorized Modbus/HTTP poll coil_read=40001 from 203.0.113.7",
+  "2026-12-13T10:42:18Z ilr_unit_01 poller: ilr_temp_c=4.6 compressor_duty_pct=38.2 operator_id=OP-104",
+  "2026-12-13T10:42:19Z ccp_phc_02 app: ANM Priya Deshmukh mobile=9822011223 inspected ilr_unit_01",
+  "2026-12-13T10:42:19Z gateway_01 app: evin_api_key=AKIAIOSFODNN7EXAMPLE rejected by upstream",
 ];
-const SPANS: [number, number, string][][] = [[], [[52, 92, "github_token"]], [], [], [[44, 64, "aws_access_key"]], []];
+const SPANS: [number, number, string][][] = [[[39, 98, "patient_pii"]], [[48, 70, "sim_apn_cred"]], [], [], [[36, 65, "person"]], [[42, 62, "aws_access_key"]]];
 const now = () => Date.now() / 1000;
 const pid = (n: number) => `0193a1c2-${(4096 + n).toString(16)}-7c3e-8a1b-${(1e11 + n * 7919).toString(16).slice(0, 12)}`;
 function demoRoute(path: string): unknown {
@@ -92,12 +92,12 @@ function demoRoute(path: string): unknown {
       id: 18_238, payload_id: pid(n), seq: 18_234, sha256: "9f3c2b1d7e6a5f4c3b2a1908f7e6d5c4b3a29180f7e6d5c4b3a2918070f6e5d4", status: "acked", detail: null, ts: t - 1, bytes: 1_812, records: 38, redactions: 4,
       entry_hash: "a41f09c2e7d5b3f1c0d9e8f7a6b5c4d3", prev_hash: "77be10d3f2a9c8b7e6d5c4b3a2918070",
       json: {
-        schema: "trustline.v1", payload_id: pid(n), collector_id: "col-ac01", seq: 18_234, region: "ap-south", sent_ts: new Date().toISOString(), redactions: 4,
-        redactions_by_rule: { github_token: 1, aws_access_key: 1, email: 2 },
+        schema: "vaxline.v1", payload_id: pid(n), collector_id: "col-ac01", seq: 18_234, region: "ap-south", sent_ts: new Date().toISOString(), redactions: 4,
+        redactions_by_rule: { sim_apn_cred: 1, patient_pii: 1, abha_id: 1, aws_access_key: 1 },
         records: [
-          { type: "event", src: "h:9c1e2f8a0b3d", template: "Failed password for <u:7d21a9c0e4f1> from <ip:3fa1c09e7d22> port <num>", level: "warning", category: "auth", count: 1, redacted: 0 },
-          { type: "event", src: "svc:8b20aa41c7e5", template: "using credentials token=<secret:github_token>", level: "warning", category: "app", count: 1, redacted: 1 },
-          { type: "metric", src: "link:3fa1c09e7d22", metric: "rtt", min: 21.2, avg: 24.8, p50: 23.9, p95: 31.5, max: 33.0, unit: "ms", n: 5, rev: 0 },
+          { type: "event", src: "h:9c1e2f8a0b3d", template: "beneficiary=<secret:patient_pii> abha=<secret:abha_id> phone=<person>", level: "error", category: "coldchain", count: 1, redacted: 3 },
+          { type: "event", src: "h:7a1b9c2d3e4f", template: "dial error apn_pass=<secret:sim_apn_cred> logger_id=<dev:4be1c02a9f10>", level: "warn", category: "network", count: 1, redacted: 1 },
+          { type: "metric", src: "dev:3fa1c09e7d22", metric: "ilr_temp_c", min: 4.3, avg: 4.6, p50: 4.6, p95: 4.8, max: 4.9, unit: "°C", n: 10, rev: 0 },
         ],
       },
       raw_sources: RAW_LINES.map((b, i) => ({ id: 900 + i, source: i === 0 ? "syslog" : "http_push", collect_ts: t - 3, body: b, spans: SPANS[i] })),

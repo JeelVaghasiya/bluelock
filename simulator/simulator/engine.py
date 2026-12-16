@@ -9,8 +9,8 @@ import numpy as np
 
 from .faults import FaultBook
 from .infra import AppState, NetDeviceState, StorageState
-from .logs import app_log, secret_log, sshd_line
-from .signals import HostState, LinkState, ServiceState, diurnal
+from .logs import app_log, pii_injection_logs, secret_log, sshd_line
+from .signals import ColdChainUnitState, HostState, LinkState, ServiceState, diurnal
 from .sites import Site
 
 
@@ -63,6 +63,16 @@ class SiteRuntime:
                                                 mem=round(float(ir.uniform(32, 55)), 1))
         self.book = FaultBook()
         self.pending_secret: list[str | None] = []
+        self.pending_pii: bool = False
+        # eVIN cold-chain units, CCPs, substation feeder, and cell tower backhaul states
+        cc_entities = list(dict.fromkeys([
+            site.evin_feeder, site.evin_tower, *site.evin_feeder_ccps, *site.evin_tower_ccps, *site.evin_units,
+        ]))
+        self.coldchain: dict[str, ColdChainUnitState] = {
+            name: ColdChainUnitState(rng=ir, ilr_temp_c=4.2 + float(ir.uniform(-0.3, 0.4)),
+                                     inverter_battery_pct=float(ir.uniform(92.0, 98.0)))
+            for name in cc_entities
+        }
         self.last_records: list[dict] = []
         self.held_back: list[dict] = []
         self.pid = 1000
@@ -198,6 +208,54 @@ class SiteRuntime:
             _, line = secret_log(self.rng, self.site, which)
             recs.append(self._rec(ts, kind="log", host="api-01" if "api-01" in self.hosts else list(self.hosts)[0],
                                   app="api", **line))
+        if self.pending_pii:
+            self.pending_pii = False
+            for line in pii_injection_logs(self.site):
+                recs.append(self._rec(ts, kind="log", **line))
+
+        # ---- eVIN Cold-Chain & Gateway Telemetry
+        feeder_down = bool(book.of("feeder_power_drop", now))
+        cell_down = bool(book.of("cellular_blackout", now))
+        door_faults = book.of("door_open_spike", now)
+        drift_faults = book.of("compressor_drift", now)
+
+        for cc_name, cc_st in self.coldchain.items():
+            is_feeder_dep = cc_name in self.site.evin_feeder_ccps or cc_name in (self.site.evin_feeder, *self.site.evin_units)
+            is_tower_dep = cc_name in self.site.evin_tower_ccps or cc_name == self.site.evin_tower
+            cc_faults = {
+                "power_down": feeder_down and is_feeder_dep,
+                "cellular_blackout": cell_down and is_tower_dep and cc_name != self.site.evin_tower or (cell_down and cc_name == self.site.evin_tower),
+                "door_open_sec": max((f.magnitude for f in door_faults if f.target in (cc_name, None)), default=0.0),
+                "compressor_drift": sum(f.magnitude for f in drift_faults if f.target in (cc_name, None)),
+            }
+            vals = cc_st.step(now, self.tz_h, cc_faults)
+            if cc_name == self.site.evin_tower:
+                target_kw = {"link": cc_name}
+                emit_keys = ("modem_rssi_dbm", "wan_latency_ms", "wan_packet_loss_pct")
+            elif cc_name == self.site.evin_feeder:
+                target_kw = {"device": cc_name}
+                emit_keys = ("grid_power_up", "inverter_battery_pct")
+            elif cc_name in self.site.evin_units:
+                target_kw = {"device": cc_name}
+                emit_keys = ("ilr_temp_c", "freezer_temp_c", "compressor_duty_pct", "door_open_sec")
+            else:
+                target_kw = {"host": cc_name}
+                emit_keys = (
+                    "ilr_temp_c", "freezer_temp_c", "compressor_duty_pct", "door_open_sec",
+                    "grid_power_up", "inverter_battery_pct", "modem_rssi_dbm", "wan_latency_ms",
+                    "wan_packet_loss_pct", "logger_heartbeat_age_sec", "gateway_cpu_mem",
+                )
+            for mname in emit_keys:
+                recs.append(self._rec(ts, kind="metric", name=mname, value=vals[mname], **target_kw))
+
+        # ---- Rogue/replay Modbus/HTTP polling attempts
+        for f in book.of("poll_spoof", now):
+            for _ in range(max(1, int(f.magnitude))):
+                recs.append(self._rec(
+                    ts, kind="poll_spoof", host="gateway_01", src_ip=self.site.attacker_ips[0],
+                    operator_id="ROGUE-POLL-99",
+                    msg=f"Unauthorized Modbus/HTTP poll coil_read=40001 from {self.site.attacker_ips[0]}",
+                ))
 
         # ---- sshd (syslog UDP)
         sys_lines.extend(self._sshd(ts, now))
@@ -318,5 +376,33 @@ class SiteRuntime:
             return {"ok": True, "detail": "gateway login rate-limit removed"}
         if key == "unblock_source_ip":
             b.blocked_ips.clear()
-            return {"ok": True, "detail": "block removed"}
+            n = b.clear("poll_spoof")
+            return {"ok": True, "detail": f"block removed; {n} poll_spoof fault(s) cleared"}
+        if key == "dispatch_mobile_cold_box":
+            t = target or "district_store_01"
+            b.cold_boxes_dispatched.add(t)
+            n = b.clear("feeder_power_drop")
+            return {"ok": True, "detail": f"mobile vaccine cold box dispatched to {t}; {n} feeder fault(s) mitigated"}
+        if key == "recall_mobile_cold_box":
+            b.cold_boxes_dispatched.discard(target or "district_store_01")
+            return {"ok": True, "detail": "mobile cold box recalled after grid restoration"}
+        if key == "alert_telecom_apn_failover":
+            t = target or "cell_tower_block_c"
+            b.failed_over.add(t)
+            n = b.clear("cellular_blackout")
+            return {"ok": True, "detail": f"switched CCPs off {t} to secondary APN/SIM; {n} blackout(s) mitigated"}
+        if key == "failback_primary_apn":
+            b.failed_over.discard(target or "cell_tower_block_c")
+            return {"ok": True, "detail": "restored primary telecom APN"}
+        if key == "schedule_compressor_maintenance":
+            t = target or "ilr_unit_01"
+            b.maintenance_scheduled.add(t)
+            n = b.clear("compressor_drift")
+            if t in self.coldchain:
+                self.coldchain[t].ilr_temp_c = 4.4
+                self.coldchain[t].compressor_duty_pct = 36.0
+            return {"ok": True, "detail": f"cold-chain technician scheduled for {t}; {n} drift fault(s) cleared"}
+        if key == "cancel_compressor_maintenance":
+            b.maintenance_scheduled.discard(target or "ilr_unit_01")
+            return {"ok": True, "detail": "maintenance ticket cancelled"}
         return {"ok": False, "detail": f"unknown action {key}"}

@@ -1,6 +1,6 @@
-# Collector behaviour (Tier 1). The hash of this file is reported in every heartbeat
-# as config_hash, so the fleet view can flag config drift.
-window_s: 5
+# Collector behaviour (Tier 1 eVIN Edge Gateway). The hash of this file is reported in every
+# heartbeat as config_hash, so the Fleet Health view can flag config drift.
+window_s: 10
 grace_s: 0.5
 late_horizon_s: 120
 batch_ms: 1000
@@ -26,8 +26,28 @@ security:
   brute_force_fails: 10
   spray_distinct_users: 5
   success_after_fails: 5
-  login_flood_rate: 100   # failed logins/s site-wide -> ONE aggregate login_flood finding (alert-storm control)
+  login_flood_rate: 100
+  poll_spoof_threshold: 5
 fast_path:
   consecutive_samples: 3
-actions_allowlist: [failover_uplink, failback_uplink, restart_service, block_source_ip, unblock_source_ip, scale_out, scale_in,
-                    enable_auth_rate_limit, disable_auth_rate_limit, failover_device, failback_device]
+  door_open_suppress_s: 120
+  door_open_max_spike_c: 1.5
+  thermal_drift_duty_pct: 65.0
+actions_allowlist:
+  - dispatch_mobile_cold_box
+  - recall_mobile_cold_box
+  - alert_telecom_apn_failover
+  - failback_primary_apn
+  - schedule_compressor_maintenance
+  - cancel_compressor_maintenance
+  - failover_uplink
+  - failback_uplink
+  - restart_service
+  - block_source_ip
+  - unblock_source_ip
+  - scale_out
+  - scale_in
+  - enable_auth_rate_limit
+  - disable_auth_rate_limit
+  - failover_device
+  - failback_device

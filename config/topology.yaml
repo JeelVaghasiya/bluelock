@@ -1,0 +1,39 @@
+# Tier 1 ONLY - real eVIN district facility and infrastructure names.
+# The collector converts every node name into a 12-hex HMAC-SHA256 pseudonym before sending
+# a TopologyRecord (vaxline.v1) to the regional control room for root-cause correlation.
+#
+# District dependency model:
+#   substation_feeder_b -> [ccp_phc_01, ccp_phc_02, ccp_phc_03, district_store_01]
+#   cell_tower_block_c  -> [ccp_phc_04, ccp_phc_05, ccp_phc_06]
+#   ilr_unit_01         -> [ilr_temp_c, compressor_duty_pct]
+nodes:
+  - {name: substation_feeder_b, kind: device, role: feeder}
+  - {name: cell_tower_block_c,  kind: link,   role: cell_tower}
+  - {name: district_store_01,   kind: host,   role: district_store}
+  - {name: ccp_phc_01,          kind: host,   role: ccp}
+  - {name: ccp_phc_02,          kind: host,   role: ccp}
+  - {name: ccp_phc_03,          kind: host,   role: ccp}
+  - {name: ccp_phc_04,          kind: host,   role: ccp}
+  - {name: ccp_phc_05,          kind: host,   role: ccp}
+  - {name: ccp_phc_06,          kind: host,   role: ccp}
+  - {name: ilr_unit_01,         kind: device, role: ilr}
+  - {name: freezer_unit_01,     kind: device, role: freezer}
+  - {name: inverter_01,         kind: device, role: inverter}
+  - {name: gateway_01,          kind: host,   role: gateway}
+edges:
+  # Power feeder dependencies (Feeder B outage impacts District Store + PHC 01..03)
+  - {dependent: ccp_phc_01,        dependency: substation_feeder_b, kind: powered_by}
+  - {dependent: ccp_phc_02,        dependency: substation_feeder_b, kind: powered_by}
+  - {dependent: ccp_phc_03,        dependency: substation_feeder_b, kind: powered_by}
+  - {dependent: district_store_01, dependency: substation_feeder_b, kind: powered_by}
+  - {dependent: inverter_01,       dependency: substation_feeder_b, kind: powered_by}
+  # Cellular backhaul dependencies (Cell Tower Block-C outage impacts PHC 04..06 + Gateway)
+  - {dependent: ccp_phc_04,        dependency: cell_tower_block_c,  kind: routes_via}
+  - {dependent: ccp_phc_05,        dependency: cell_tower_block_c,  kind: routes_via}
+  - {dependent: ccp_phc_06,        dependency: cell_tower_block_c,  kind: routes_via}
+  - {dependent: gateway_01,        dependency: cell_tower_block_c,  kind: routes_via}
+  # Cold-chain unit containment & monitoring
+  - {dependent: ilr_unit_01,       dependency: district_store_01,   kind: runs_on}
+  - {dependent: ilr_unit_01,       dependency: inverter_01,         kind: powered_by}
+  - {dependent: freezer_unit_01,   dependency: district_store_01,   kind: runs_on}
+  - {dependent: freezer_unit_01,   dependency: inverter_01,         kind: powered_by}

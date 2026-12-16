@@ -1,7 +1,71 @@
-# Playbook: condition -> action -> rationale -> policy -> rollback.
-# Every sentence the UI shows for "why" and "what to do" comes from here, so each
-# recommendation traces to a rule and to the signals that matched it.
+# VaxLine Human-Approved Civic Cold-Chain Playbook:
+# condition -> action -> rationale -> policy -> rollback.
+# Every action requires human operator (tenant-admin) approval; nothing executes autonomously.
 rules:
+  - id: dispatch_mobile_cold_box
+    when:
+      root_metrics_any: [ilr_temp_c, freezer_temp_c, inverter_battery_pct, grid_power_up]
+      require_battery_low: true
+    action:
+      key: dispatch_mobile_cold_box
+      text: "Dispatch insulated mobile cold box with conditioned ice-packs to {root} and transfer vaccines before 8.0°C excursion"
+      reversible: true
+      rollback_key: recall_mobile_cold_box
+      requires_role: tenant-admin
+      max_blast_radius: 12
+    why: "{root} ILR temperature reached {value}°C with inverter battery critically low ({battery_pct}%)"
+
+  - id: alert_telecom_apn_failover
+    when:
+      root_kind: link
+      root_metrics_any: [wan_packet_loss_pct, wan_latency_ms, modem_rssi_dbm]
+    action:
+      key: alert_telecom_apn_failover
+      text: "Trigger secondary SIM/APN failover across CCPs on {root} and notify state telecom NOC; edge gateways are buffering telemetry in SQLite outbox"
+      reversible: true
+      rollback_key: failback_primary_apn
+      requires_role: tenant-admin
+      max_blast_radius: 12
+    why: "{impacted_n} CCPs connected via {root} experienced {value}% packet loss and stale logger heartbeats; local gateways are buffering in SQLite outbox with zero data loss"
+
+  - id: schedule_compressor_maintenance
+    when:
+      root_metrics_any: [ilr_temp_c, freezer_temp_c, compressor_duty_pct]
+      patterns_any: [thermal_drift, thermal_excursion]
+    action:
+      key: schedule_compressor_maintenance
+      text: "Schedule cold-chain technician inspection for {root} compressor/thermostat and verify door seal"
+      reversible: true
+      rollback_key: cancel_compressor_maintenance
+      requires_role: tenant-admin
+      max_blast_radius: 6
+    why: "Gradual thermal drift on {root} ({metric}={value} vs baseline {baseline}, z={z}) with rising compressor duty and no power or door-open event"
+
+  - id: feeder_power_outage
+    when:
+      root_metrics_any: [grid_power_up]
+    action:
+      key: dispatch_mobile_cold_box
+      text: "Monitor backup inverters on {root} and stage mobile cold boxes if outage exceeds backup autonomy"
+      reversible: true
+      rollback_key: recall_mobile_cold_box
+      requires_role: tenant-admin
+      max_blast_radius: 12
+    why: "{impacted_n} Cold Chain Points on {root} lost grid power; root cause traced to shared substation feeder outage rather than individual ILR faults"
+
+  - id: poll_spoof_mitigation
+    when:
+      categories_any: [security]
+      patterns_any: [poll_spoof]
+    action:
+      key: block_source_ip
+      text: "Isolate unauthorized Modbus/HTTP poller {root} at gateway firewall and rotate local logger credentials"
+      reversible: true
+      rollback_key: unblock_source_ip
+      requires_role: tenant-admin
+      max_blast_radius: 2
+    why: "{fail_count} unauthorized local Modbus/HTTP polling attempts targeting cold-chain gateway from {root} in {window_s}s"
+
   - id: upstream_link_degradation
     when: {root_kind: link, root_metrics_any: [rtt, loss, jitter, up], impacted_metrics_any: [error_rate, up, rtt]}
     action:
@@ -23,39 +87,6 @@ rules:
       requires_role: tenant-admin
       max_blast_radius: 6
     why: "Probe success on {root} dropped to {value} while loss rose"
-
-  - id: memory_leak
-    when: {root_kind: host, root_metrics_any: [mem], trend: rising}
-    action:
-      key: restart_service
-      text: "Restart the leaking service on {root} during low traffic"
-      reversible: true
-      rollback_key: none
-      requires_role: tenant-admin
-      max_blast_radius: 3
-    why: "Memory on {root} has risen steadily for {duration_s}s and left its learned baseline (z={z})"
-
-  - id: cpu_saturation
-    when: {root_kind: host, root_metrics_any: [cpu]}
-    action:
-      key: scale_out
-      text: "Shift load away from {root} or add capacity"
-      reversible: true
-      rollback_key: scale_in
-      requires_role: tenant-admin
-      max_blast_radius: 4
-    why: "CPU p95 on {root} is {value}% against a baseline of {baseline}% (z={z})"
-
-  - id: disk_fill
-    when: {root_kind: host, root_metrics_any: [disk, disk_hours_to_full]}
-    action:
-      key: rotate_logs
-      text: "Rotate and compress logs on {root}; disk is projected full in {hours_to_full}h"
-      reversible: false
-      rollback_key: none
-      requires_role: tenant-admin
-      max_blast_radius: 1
-    why: "Disk usage on {root} is rising linearly"
 
   - id: login_flood
     when: {categories_any: [auth], patterns_any: [login_flood]}
@@ -79,80 +110,46 @@ rules:
       max_blast_radius: 1
     why: "{fail_count} failed logins across {distinct_users} accounts from {root} in {window_s}s ({pattern})"
 
-  - id: storage_degradation
-    when: {root_kind: device, root_metrics_any: [io_latency, queue_depth, capacity]}
-    action:
-      key: failover_device
-      text: "Move I/O on {root} to the replica array and check its disks/controllers"
-      reversible: true
-      rollback_key: failback_device
-      requires_role: tenant-admin
-      max_blast_radius: 8
-    why: "Storage {root} {metric} rose to {value} before {impacted_n} dependent component(s) slowed down"
-
-  - id: network_device_errors
-    when: {root_kind: device, root_metrics_any: [if_errors, drops, net_util]}
-    action:
-      key: failover_device
-      text: "Shift traffic off {root} to its redundant peer and check the flapping port"
-      reversible: true
-      rollback_key: failback_device
-      requires_role: tenant-admin
-      max_blast_radius: 8
-    why: "Network device {root} {metric} rose to {value}; {impacted_n} service(s) routed through it degraded"
-
-  - id: db_replication_lag
-    when: {root_kind: svc, root_metrics_any: [repl_lag]}
+  - id: memory_leak
+    when: {root_kind: host, root_metrics_any: [mem], trend: rising}
     action:
       key: restart_service
-      text: "Check the replica of {root}: restart replication and look for long-running transactions"
+      text: "Restart the leaking service on {root} during low traffic"
       reversible: true
       rollback_key: none
       requires_role: tenant-admin
-      max_blast_radius: 4
-    why: "Replication lag on {root} reached {value} against a baseline of {baseline}"
+      max_blast_radius: 3
+    why: "Memory on {root} has risen steadily for {duration_s}s and left its learned baseline (z={z})"
 
-  - id: cache_degradation
-    when: {root_kind: svc, root_metrics_any: [cache_hit, evictions]}
+  - id: cpu_saturation
+    when: {root_kind: host, root_metrics_any: [cpu, gateway_cpu_mem]}
     action:
       key: scale_out
-      text: "Add cache capacity for {root} or warm it; misses are falling through to the database"
+      text: "Shift polling load away from {root} or inspect stuck telemetry worker"
       reversible: true
       rollback_key: scale_in
       requires_role: tenant-admin
       max_blast_radius: 4
-    why: "Hit ratio on {root} fell to {value} against a baseline of {baseline}"
+    why: "Gateway utilization on {root} is {value}% against a baseline of {baseline}% (z={z})"
 
-  - id: queue_backlog
-    when: {root_kind: svc, root_metrics_any: [queue_depth, consumer_lag]}
+  - id: disk_fill
+    when: {root_kind: host, root_metrics_any: [disk, disk_hours_to_full]}
     action:
-      key: scale_out
-      text: "Add consumers for {root}; the backlog is growing faster than it drains"
-      reversible: true
-      rollback_key: scale_in
-      requires_role: tenant-admin
-      max_blast_radius: 4
-    why: "{root} {metric} climbed to {value} against a baseline of {baseline}"
-
-  - id: service_errors
-    when: {root_kind: svc, root_metrics_any: [error_rate, up]}
-    action:
-      key: restart_service
-      text: "Restart service {root} and check its recent deploys"
-      reversible: true
+      key: rotate_logs
+      text: "Rotate and compress local outbox/raw logs on {root}; disk is projected full in {hours_to_full}h"
+      reversible: false
       rollback_key: none
       requires_role: tenant-admin
-      max_blast_radius: 4
-    why: "Errors on {root} rose to {value} against a baseline of {baseline}, with no upstream cause found"
+      max_blast_radius: 1
+    why: "Disk usage on {root} is rising linearly"
 
   - id: generic_anomaly
     when: {}
     action:
       key: investigate
-      text: "Investigate {root}: behaviour deviates from its learned baseline"
-      reversible: true
+      text: "Inspect {root} ({layers} flagged {metric}={value} vs baseline {baseline}, z={z})"
+      reversible: false
       rollback_key: none
-      requires_role: tenant-viewer
-      max_blast_radius: 99
-      execute: false
-    why: "{layers} flagged {root} as unusual"
+      requires_role: tenant-admin
+      max_blast_radius: 1
+    why: "{layers} flagged {root}: {metric} {value} vs baseline {baseline} (z={z})"

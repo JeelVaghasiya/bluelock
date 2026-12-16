@@ -12,7 +12,7 @@ const RANK: Record<HealthState, number> = { excellent: 0, good: 1, fair: 2, poor
 
 export default function ServiceMap() {
   const openPanel = useStore((s) => s.openPanel);
-  const [showHosts, setShowHosts] = useState(false);
+  const [showHosts, setShowHosts] = useState(true);
   const { data } = useQuery({ queryKey: ["topology"], queryFn: () => api<Topology>("/api/topology"), refetchInterval: 5000 });
 
   const g = useMemo(() => {
@@ -52,11 +52,11 @@ export default function ServiceMap() {
   return (
     <div className="mx-auto max-w-[1680px] space-y-3 p-4">
       <Panel
-        title="Service map"
-        subtitle="arrows point from a component to what it depends on · topology arrives pseudonymised from the collector"
+        title="Cold-Chain & Backhaul Dependency Map"
+        subtitle="arrows point from a CCP / ILR to its upstream feeder or cell tower · topology arrives pseudonymised from Tier 1"
         right={
           <label className="flex items-center gap-2 text-[12px] text-t2">
-            <input type="checkbox" checked={showHosts} onChange={(e) => setShowHosts(e.target.checked)} /> show hosts
+            <input type="checkbox" checked={showHosts} onChange={(e) => setShowHosts(e.target.checked)} /> show CCPs &amp; stores
           </label>
         }
       >
@@ -114,7 +114,7 @@ export default function ServiceMap() {
           </svg>
         </div>
         <div className="mt-2 flex gap-4 text-[11.5px] text-t3">
-          <span>── depends_on</span>
+          <span>── powered_by / depends_on</span>
           <span>- - routes_via</span>
           <span style={{ color: "var(--poor)" }}>━ degraded path (both ends fair/poor)</span>
         </div>

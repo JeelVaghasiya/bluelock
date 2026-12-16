@@ -10,7 +10,7 @@ import { Bar, Panel, Provenance, Pseudo, Section, SevBadge, Skeleton, Tabs } fro
 
 export default function Security() {
   const theme = useStore((s) => s.theme);
-  const [cat, setCat] = useState<"all" | "auth" | "threshold">("all");
+  const [cat, setCat] = useState<"all" | "security" | "auth" | "threshold">("all");
   const { data } = useQuery({ queryKey: ["findings"], queryFn: () => api<{ findings: Finding[] }>("/api/security/findings"), refetchInterval: 5000 });
   const all = data?.findings ?? [];
   const rows = all.filter((f) => cat === "all" || f.category === cat);
@@ -82,7 +82,7 @@ export default function Security() {
       </Section>
       <Panel
         title="Signal explorer"
-        right={<Tabs value={cat} onChange={setCat} options={[{ v: "all", label: "all" }, { v: "auth", label: "auth" }, { v: "threshold", label: "threshold" }]} />}
+        right={<Tabs value={cat} onChange={setCat} options={[{ v: "all", label: "all" }, { v: "security", label: "poll spoof / security" }, { v: "auth", label: "auth" }, { v: "threshold", label: "threshold" }]} />}
         pad={false}
       >
         <div className="max-h-[520px] overflow-auto">

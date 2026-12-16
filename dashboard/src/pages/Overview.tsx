@@ -17,7 +17,8 @@ import { Bar, Empty, Panel, PrioBadge, Pseudo, Section, Skeleton, Tabs } from "@
 
 const RULE_LABEL: Record<string, string> = {
   email: "email", ipv4: "ip address", github_token: "github token", aws_access_key: "aws key", jwt: "jwt", password_kv: "password=",
-  high_entropy: "high entropy", person_name: "person name", private_key: "private key", generic_secret: "generic secret",
+  sim_apn_cred: "SIM/APN secret", patient_pii: "patient PII", aadhaar_id: "Aadhaar ID", abha_id: "ABHA ID",
+  high_entropy: "high entropy", person_name: "person/phone", private_key: "private key", generic_secret: "generic secret",
 };
 
 function bucket<T extends { t: string }>(rows: T[], key: keyof T, val: keyof T) {
@@ -401,7 +402,7 @@ export default function Overview() {
         </div>
       </Section>
       <div className="pb-2 text-center text-[11px] text-t3">
-        TrustLine · privacy-first observability · raw telemetry never leaves the site
+        VaxLine · eVIN Cold-Chain &amp; Network Observability · patient records, staff identities &amp; SIM/APN secrets never leave Tier 1
       </div>
     </div>
   );

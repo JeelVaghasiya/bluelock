@@ -1,4 +1,4 @@
-"""Fault catalogue and per-site fault state."""
+"""Fault catalogue and per-site fault state for VaxLine eVIN Cold-Chain & Network Simulator."""
 from __future__ import annotations
 
 import time
@@ -6,14 +6,39 @@ from dataclasses import dataclass, field
 
 # kind -> (target type, default magnitude, default duration_s, description)
 CATALOGUE: dict[str, tuple[str | None, float, int, str]] = {
-    "cpu_spike": ("host", 45.0, 180, "CPU +magnitude points on a host"),
+    # ---- Primary eVIN cold-chain & backhaul scenarios ----
+    "feeder_power_drop": (
+        "device", 1.0, 300,
+        "Substation Feeder B power outage: multi-site grid_power_up=0, inverter battery drain, and gradual ILR warming",
+    ),
+    "cellular_blackout": (
+        "link", 1.0, 90,
+        "Cell Tower Block-C WAN blackout: 45-100% packet loss, stale heartbeats, SQLite outbox buffering & replay",
+    ),
+    "compressor_drift": (
+        "device", 0.04, 300,
+        "Gradual ILR thermal creep alongside rising compressor duty cycle, caught by ML baseline before 8.0°C",
+    ),
+    "raw_patient_pii_injection": (
+        None, 1.0, 0,
+        "Inject raw patient/beneficiary names, Aadhaar/ABHA IDs, staff phones, and SIM/APN tokens to test Tier 1 scrubbing",
+    ),
+    "door_open_spike": (
+        "device", 45.0, 30,
+        "Transient stock-handling door opening (<120s) causing a brief +1°C spike that recovers without false alert",
+    ),
+    "poll_spoof": (
+        None, 8.0, 30,
+        "Repeated unauthorized local Modbus/HTTP polling attempts against the cold-chain gateway",
+    ),
+    # ---- Legacy / underlying infrastructure faults ----
+    "cpu_spike": ("host", 45.0, 180, "CPU +magnitude points on a gateway/host"),
     "mem_leak": ("host", 0.12, 900, "memory grows magnitude %/s on a host"),
     "disk_fill": ("host", 0.15, 600, "disk fills magnitude %/s on a host"),
     "latency_ramp": ("link", 9.0, 900, "link RTT ramps to magnitude x over 60 s; dependents error after ~75 s"),
     "packet_loss": ("link", 6.0, 300, "link loss +magnitude %"),
     "link_down": ("link", 1.0, 120, "link probes fail; dependent services error"),
     "service_errors": ("svc", 0.10, 300, "service error rate +magnitude"),
-    # wider estate (large profile)
     "storage_latency": ("device", 12.0, 300, "storage I/O latency x magnitude; databases and apps on it slow down"),
     "nic_errors": ("device", 40.0, 240, "interface errors/s on a network device; services behind it error"),
     "repl_lag": ("svc", 4000.0, 300, "database replication lag climbs towards magnitude ms"),
@@ -29,9 +54,17 @@ CATALOGUE: dict[str, tuple[str | None, float, int, str]] = {
     "clock_skew": (None, 8.0, 120, "source timestamps run magnitude seconds fast"),
 }
 
-DEFAULT_TARGETS = {"host": "api-01", "link": "uplink-1", "svc": "api", "device": "san-01"}
-# faults whose natural target differs from the type's default
-KIND_TARGETS = {"nic_errors": "core-sw-01", "repl_lag": "db", "cache_miss_storm": "cache", "queue_backlog": "queue"}
+DEFAULT_TARGETS = {"host": "district_store_01", "link": "cell_tower_block_c", "svc": "api", "device": "ilr_unit_01"}
+KIND_TARGETS = {
+    "feeder_power_drop": "substation_feeder_b",
+    "cellular_blackout": "cell_tower_block_c",
+    "compressor_drift": "ilr_unit_01",
+    "door_open_spike": "ilr_unit_01",
+    "nic_errors": "core-sw-01",
+    "repl_lag": "db",
+    "cache_miss_storm": "cache",
+    "queue_backlog": "queue",
+}
 
 
 @dataclass
@@ -56,6 +89,8 @@ class FaultBook:
     failed_over: set[str] = field(default_factory=set)
     blocked_ips: set[str] = field(default_factory=set)
     auth_rate_limited: bool = False  # gateway login rate-limit (remediation for login_flood)
+    cold_boxes_dispatched: set[str] = field(default_factory=set)
+    maintenance_scheduled: set[str] = field(default_factory=set)
 
     def add(self, f: Fault) -> None:
         self.faults.append(f)

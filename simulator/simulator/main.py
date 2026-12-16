@@ -101,7 +101,7 @@ async def lifespan(_app: FastAPI):
     task.cancel()
 
 
-app = FastAPI(title="TrustLine simulator", lifespan=lifespan)
+app = FastAPI(title="VaxLine eVIN simulator", lifespan=lifespan)
 
 
 class Inject(BaseModel):
@@ -156,6 +156,8 @@ def do_inject(site: str, kind: str, target: str | None = None, magnitude: float 
     duration = duration_s if duration_s is not None else dur
     if kind == "secret_in_log":
         rt.pending_secret.append(target)
+    elif kind == "raw_patient_pii_injection":
+        rt.pending_pii = True
     else:
         rt.book.add(Fault(kind, target, magnitude or mag, now, duration, fid))
     entry = {"id": fid, "inject_ts": now, "site": site, "kind": kind, "target": target,

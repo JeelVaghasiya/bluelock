@@ -51,9 +51,9 @@ function Boundary({ o }: { o?: Overview }) {
         </div>
         <div className="relative flex w-[150px] flex-col items-center justify-center">
           <div className="absolute inset-y-0 left-1/2 w-1 -translate-x-1/2 rounded-full bg-boundary" />
-          <div className="relative z-10 rounded-md bg-boundary px-2 py-1 text-[11px] font-bold text-white shadow">TRUST LINE</div>
+          <div className="relative z-10 rounded-md bg-boundary px-2 py-1 text-[11px] font-bold text-white shadow">VAXLINE</div>
           <div className="relative z-10 mt-2 w-full">{arrow("", true)}</div>
-          <div className="relative z-10 mt-1 rounded bg-panel px-1.5 text-center text-[10.5px] font-medium text-boundary">mTLS 1.3 · metadata only</div>
+          <div className="relative z-10 mt-1 rounded bg-panel px-1.5 text-center text-[10.5px] font-medium text-boundary">mTLS 1.3 · vaxline.v1 only</div>
         </div>
         <div className="flex flex-1 items-center gap-1 rounded-r-xl border border-line bg-accent-soft p-3">
           {hop(<Lock size={16} />, "nginx ingest", "client cert → tenant; residency check")}

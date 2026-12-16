@@ -139,7 +139,7 @@ function Proof() {
                 aggregate
               </div>
             </div>
-            <Panel title={<span className="inline-flex items-center gap-1.5"><Upload size={14} /> Exactly what left (trustline.v1)</span>} subtitle="‹secret› redacted · ‹u:/ip:/h:› HMAC pseudonyms">
+            <Panel title={<span className="inline-flex items-center gap-1.5"><Upload size={14} /> Exactly what left (vaxline.v1)</span>} subtitle="‹secret› redacted · ‹dev:/op:/u:/ip:/h:› HMAC pseudonyms">
               {d.json ? <Json v={d.json} /> : status === "blocked" ? <div className="rounded-md bg-poor/10 p-3 text-[12.5px] text-poor">Nothing left the site — this payload was blocked: {d.detail}</div> : <div className="text-[12px] text-t3">payload body not retained</div>}
             </Panel>
           </div>
@@ -289,7 +289,7 @@ function App() {
         {isDemo() && <span className="rounded bg-white/25 px-1.5">DEMO DATA</span>}
       </div>
       <header className="flex h-12 shrink-0 items-center gap-4 border-b border-line bg-panel px-4">
-        <span className="text-[15px] font-bold">TrustLine Collector</span>
+        <span className="text-[15px] font-bold">VaxLine Tier 1 Collector</span>
         <nav className="flex gap-1">
           {tabs.map((t) => (
             <button key={t.v} onClick={() => setTab(t.v)} className={cx("inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[12.5px] font-medium", tab === t.v ? "bg-panel-3 text-t1" : "text-t3 hover:text-t1")}>

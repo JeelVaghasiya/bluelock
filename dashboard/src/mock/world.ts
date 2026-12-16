@@ -47,24 +47,23 @@ interface Node {
   collector: string;
 }
 const COLLECTORS = [
-  { id: "col-ac01", label: "Mumbai DC" },
-  { id: "col-ac02", label: "Pune branch" },
+  { id: "col-ac01", label: "Pune District Store (eVIN)" },
+  { id: "col-ac02", label: "Block-C PHC Cluster" },
 ];
 const defs: [string, Kind, string, string][] = [];
 const add = (names: string[], kind: Kind, role: string, col: string) => names.forEach((n) => defs.push([n, kind, role, col]));
-add(["web-01", "web-02", "web-03", "web-04", "web-05", "web-06"], "host", "web", "col-ac01");
-add(["api-01", "api-02", "api-03", "api-04"], "host", "api", "col-ac01");
-add(["db-01", "db-02", "db-03"], "host", "db", "col-ac01");
-add(["cache-01", "cache-02"], "host", "cache", "col-ac01");
-add(["worker-01", "worker-02", "worker-03", "worker-04", "worker-05"], "host", "worker", "col-ac02");
-add(["edge-01", "edge-02", "edge-03"], "host", "edge", "col-ac02");
-add(["pos-01", "pos-02", "pos-03", "pos-04"], "host", "pos", "col-ac02");
-add(["web", "api", "auth", "checkout"], "svc", "service", "col-ac01");
-add(["db", "cache", "queue"], "svc", "datastore", "col-ac01");
-add(["uplink-1", "uplink-2"], "link", "uplink", "col-ac01");
-add(["wan-pune"], "link", "wan", "col-ac02");
+add(["district_store_01"], "host", "district_store", "col-ac01");
+add(["ccp_phc_01", "ccp_phc_02", "ccp_phc_03"], "host", "ccp", "col-ac01");
+add(["ccp_phc_04", "ccp_phc_05", "ccp_phc_06"], "host", "ccp", "col-ac02");
+add(["gateway_01"], "host", "gateway", "col-ac02");
+add(["substation_feeder_b"], "device", "feeder", "col-ac01");
+add(["ilr_unit_01", "ilr_unit_02"], "device", "ilr", "col-ac01");
+add(["freezer_unit_01"], "device", "freezer", "col-ac01");
+add(["inverter_01"], "device", "inverter", "col-ac01");
+add(["cell_tower_block_c"], "link", "cell_tower", "col-ac02");
+add(["evin-sync", "logger-gw"], "svc", "api", "col-ac01");
 
-const prefixOf: Record<Kind, string> = { host: "h", svc: "svc", link: "link", ip: "ip", user: "u", other: "h" };
+const prefixOf: Record<Kind, string> = { host: "h", svc: "svc", link: "link", device: "dev", ip: "ip", user: "u", other: "h" };
 export const NODES: Node[] = defs.map(([name, kind, role, collector]) => ({
   name, kind, role, collector, src: code(prefixOf[kind], name),
 }));
@@ -72,28 +71,45 @@ const byName = Object.fromEntries(NODES.map((n) => [n.name, n]));
 const S = (name: string) => byName[name].src;
 
 const EDGES: [string, string, string][] = [
-  ["web", "api", "depends_on"], ["checkout", "api", "depends_on"], ["api", "db", "depends_on"],
-  ["api", "cache", "depends_on"], ["api", "auth", "depends_on"], ["api", "uplink-1", "routes_via"],
-  ["checkout", "queue", "depends_on"], ["web", "uplink-1", "routes_via"], ["auth", "db", "depends_on"],
-  ["web", "web-01", "runs_on"], ["web", "web-02", "runs_on"], ["api", "api-01", "runs_on"], ["api", "api-02", "runs_on"],
-  ["db", "db-01", "runs_on"], ["db", "db-02", "runs_on"], ["cache", "cache-01", "runs_on"], ["queue", "worker-03", "runs_on"],
+  ["ccp_phc_01", "substation_feeder_b", "powered_by"],
+  ["ccp_phc_02", "substation_feeder_b", "powered_by"],
+  ["ccp_phc_03", "substation_feeder_b", "powered_by"],
+  ["district_store_01", "substation_feeder_b", "powered_by"],
+  ["inverter_01", "substation_feeder_b", "powered_by"],
+  ["ilr_unit_01", "district_store_01", "runs_on"],
+  ["ilr_unit_01", "inverter_01", "powered_by"],
+  ["freezer_unit_01", "district_store_01", "runs_on"],
+  ["ccp_phc_04", "cell_tower_block_c", "routes_via"],
+  ["ccp_phc_05", "cell_tower_block_c", "routes_via"],
+  ["ccp_phc_06", "cell_tower_block_c", "routes_via"],
+  ["gateway_01", "cell_tower_block_c", "routes_via"],
+  ["evin-sync", "gateway_01", "runs_on"],
+  ["logger-gw", "gateway_01", "runs_on"],
 ];
 
 export const METRICS: Record<Kind, string[]> = {
-  host: ["cpu", "mem", "disk"],
+  host: ["ilr_temp_c", "grid_power_up", "inverter_battery_pct", "wan_packet_loss_pct"],
   svc: ["error_rate", "rtt", "up"],
-  link: ["rtt", "loss", "jitter"],
+  link: ["wan_packet_loss_pct", "wan_latency_ms", "modem_rssi_dbm"],
+  device: ["ilr_temp_c", "compressor_duty_pct", "inverter_battery_pct"],
   ip: [], user: [], other: [],
 };
-const UNIT: Record<string, string> = { cpu: "%", mem: "%", disk: "%", rtt: "ms", loss: "%", jitter: "ms", error_rate: "ratio", up: "ratio" };
+const UNIT: Record<string, string> = {
+  ilr_temp_c: "°C", compressor_duty_pct: "%", grid_power_up: "ratio", inverter_battery_pct: "%",
+  wan_packet_loss_pct: "%", wan_latency_ms: "ms", modem_rssi_dbm: "dBm",
+  cpu: "%", mem: "%", disk: "%", rtt: "ms", loss: "%", jitter: "ms", error_rate: "ratio", up: "ratio",
+};
 
-export const THRESHOLDS: Record<string, { stat: string; excellent: number; good: number; fair: number; lower_is_worse?: boolean; unit?: string }> = {
-  cpu: { stat: "p95", excellent: 60, good: 80, fair: 90, unit: "%" },
-  mem: { stat: "avg", excellent: 70, good: 80, fair: 90, unit: "%" },
-  disk: { stat: "max", excellent: 70, good: 80, fair: 90, unit: "%" },
+export const THRESHOLDS: Record<string, { stat: string; excellent: number; good: number; fair: number; min_excellent?: number; min_good?: number; min_fair?: number; lower_is_worse?: boolean; unit?: string }> = {
+  ilr_temp_c: { stat: "max", min_excellent: 2.5, min_good: 2.2, min_fair: 2.0, excellent: 6.5, good: 7.5, fair: 8.0, unit: "°C" },
+  compressor_duty_pct: { stat: "avg", excellent: 55, good: 75, fair: 90, unit: "%" },
+  grid_power_up: { stat: "min", excellent: 1.0, good: 0.99, fair: 0.5, lower_is_worse: true },
+  inverter_battery_pct: { stat: "min", excellent: 80, good: 50, fair: 20, lower_is_worse: true, unit: "%" },
+  wan_packet_loss_pct: { stat: "avg", excellent: 1.0, good: 5.0, fair: 30.0, unit: "%" },
+  wan_latency_ms: { stat: "p95", excellent: 120, good: 300, fair: 800, unit: "ms" },
+  modem_rssi_dbm: { stat: "avg", excellent: -75, good: -90, fair: -102, lower_is_worse: true, unit: "dBm" },
   rtt: { stat: "p95", excellent: 50, good: 100, fair: 200, unit: "ms" },
   loss: { stat: "avg", excellent: 0.5, good: 1, fair: 3, unit: "%" },
-  jitter: { stat: "avg", excellent: 10, good: 20, fair: 40, unit: "ms" },
   up: { stat: "min", excellent: 1.0, good: 0.99, fair: 0.95, lower_is_worse: true },
   error_rate: { stat: "avg", excellent: 0.01, good: 0.02, fair: 0.05 },
 };
@@ -101,12 +117,18 @@ export const THRESHOLDS: Record<string, { stat: string; excellent: number; good:
 export function classify(metric: string, v: number): HealthState {
   const t = THRESHOLDS[metric];
   if (!t) return "excellent";
+  if (t.min_fair !== undefined && t.min_good !== undefined && t.min_excellent !== undefined) {
+    if (v < t.min_fair || v > t.fair) return "poor";
+    if (v < t.min_good || v > t.good) return "fair";
+    if (v < t.min_excellent || v > t.excellent) return "good";
+    return "excellent";
+  }
   if (t.lower_is_worse) return v >= t.excellent ? "excellent" : v >= t.good ? "good" : v >= t.fair ? "fair" : "poor";
   return v < t.excellent ? "excellent" : v < t.good ? "good" : v < t.fair ? "fair" : "poor";
 }
 
 // ------------------------------------------------------------------ faults
-type FaultKind = "latency_ramp" | "memory_leak" | "login_spray" | "cpu_spike" | "packet_loss" | "service_errors";
+type FaultKind = "feeder_power_drop" | "cellular_blackout" | "compressor_drift" | "poll_spoof" | "latency_ramp" | "memory_leak" | "login_spray" | "cpu_spike" | "packet_loss" | "service_errors";
 interface Fault {
   key: string;
   kind: FaultKind;
@@ -117,9 +139,9 @@ interface Fault {
 }
 const PERIOD = 420_000;
 const SCHEDULE: { kind: FaultKind; target: string; at: number; dur: number }[] = [
-  { kind: "latency_ramp", target: "uplink-1", at: 0, dur: 170_000 },
-  { kind: "memory_leak", target: "worker-03", at: 190_000, dur: 140_000 },
-  { kind: "login_spray", target: "auth", at: 345_000, dur: 45_000 },
+  { kind: "feeder_power_drop", target: "substation_feeder_b", at: 0, dur: 170_000 },
+  { kind: "cellular_blackout", target: "cell_tower_block_c", at: 190_000, dur: 140_000 },
+  { kind: "compressor_drift", target: "ilr_unit_01", at: 345_000, dur: 45_000 },
 ];
 const ANCHOR = winOf(Date.now()) - 95_000; // page load lands ~95 s into a link degradation
 const injected: Fault[] = [];
@@ -148,13 +170,20 @@ const prog = (f: Fault, ms: number) => clamp((ms - f.start) / (f.end - f.start),
 
 // ------------------------------------------------------------------ values
 const BASE: Record<string, (n: Node, seed: number) => number> = {
-  cpu: (n, s) => ({ web: 38, api: 46, db: 52, cache: 24, worker: 41, edge: 29, pos: 18 }[n.role] ?? 30) + (s % 7) * 2,
-  mem: (n, s) => ({ db: 64, cache: 58 }[n.role] ?? 48) + (s % 5) * 2,
-  disk: (n, s) => (n.name === "db-02" ? 83 : 40 + (s % 9) * 3),
-  rtt: (n) => (n.kind === "link" ? (n.name === "wan-pune" ? 34 : 22) : ({ web: 85, api: 48, auth: 31, checkout: 120, db: 6, cache: 2, queue: 9 }[n.name] ?? 40)),
+  ilr_temp_c: (_n, s) => 4.2 + (s % 5) * 0.15,
+  compressor_duty_pct: (_n, s) => 34 + (s % 6) * 2,
+  grid_power_up: () => 1.0,
+  inverter_battery_pct: (_n, s) => 92 + (s % 6),
+  wan_packet_loss_pct: () => 0.18,
+  wan_latency_ms: () => 46,
+  modem_rssi_dbm: (_n, s) => -74 - (s % 8),
+  cpu: (n, s) => ({ district_store: 32, ccp: 24, gateway: 28 }[n.role] ?? 26) + (s % 7) * 2,
+  mem: (_n, s) => 44 + (s % 5) * 2,
+  disk: (_n, s) => 38 + (s % 9) * 2,
+  rtt: () => 38,
   loss: () => 0.12,
-  jitter: (n) => (n.name === "wan-pune" ? 5.5 : 3),
-  error_rate: (n) => ({ checkout: 0.006, api: 0.004 }[n.name] ?? 0.002),
+  jitter: () => 3.5,
+  error_rate: () => 0.002,
   up: () => 1,
 };
 
@@ -166,9 +195,15 @@ export function value(n: Node, metric: string, ms: number): number {
   const noise = gauss(s ^ idx);
   let v = BASE[metric]?.(n, s) ?? 0;
   switch (metric) {
+    case "ilr_temp_c": v += diurnal * 0.25 + noise * 0.08; break;
+    case "compressor_duty_pct": v += diurnal * 6 + noise * 2.0; break;
+    case "inverter_battery_pct": v += noise * 0.2; break;
+    case "wan_packet_loss_pct": v = Math.abs(v + noise * 0.08); break;
+    case "wan_latency_ms": v = Math.max(15, v * (1 + diurnal * 0.1 + noise * 0.06)); break;
+    case "modem_rssi_dbm": v += noise * 1.1; break;
     case "cpu": v += diurnal * 6 + noise * 3.2; break;
     case "mem": v += diurnal * 1.5 + noise * 0.8; break;
-    case "disk": v += ((w - ANCHOR) / 3_600_000) * (n.name === "db-02" ? 1.1 : 0.05) + noise * 0.05; break;
+    case "disk": v += ((w - ANCHOR) / 3_600_000) * 0.05 + noise * 0.05; break;
     case "rtt": v *= 1 + diurnal * 0.05 + noise * 0.06; break;
     case "loss": v = Math.abs(v + noise * 0.06); break;
     case "jitter": v = Math.abs(v + noise * 0.6); break;
@@ -179,26 +214,28 @@ export function value(n: Node, metric: string, ms: number): number {
     if (!active(f, w)) continue;
     const p = prog(f, w);
     const t = (w - f.start) / 1000;
-    if (f.kind === "latency_ramp") {
-      if (n.name === f.target && metric === "rtt") v += Math.min(190, t * 1.45);
-      if (n.name === f.target && metric === "jitter") v += Math.min(30, t * 0.22);
-      if (n.name === f.target && metric === "loss") v += t > 60 ? Math.min(2.4, (t - 60) * 0.03) : 0;
-      if ((n.name === "api" || n.name === "checkout") && metric === "error_rate" && t > 65) v += Math.min(0.085, (t - 65) * 0.0016);
-      if ((n.name === "web" || n.name === "checkout") && metric === "rtt" && t > 75) v += Math.min(260, (t - 75) * 3.2);
-      if ((n.name === "api-01" || n.name === "api-02") && metric === "cpu" && t > 70) v += Math.min(30, (t - 70) * 0.5);
-    } else if (f.kind === "memory_leak") {
-      if (n.name === f.target && metric === "mem") v += p * 44;
-      if (n.name === f.target && metric === "cpu" && p > 0.6) v += (p - 0.6) * 60;
-      if (n.name === "queue" && metric === "rtt" && p > 0.7) v += (p - 0.7) * 200;
-    } else if (f.kind === "cpu_spike") {
-      if (n.name === f.target && metric === "cpu") v += 52 * Math.min(1, t / 10);
-    } else if (f.kind === "packet_loss") {
-      if (n.name === f.target && metric === "loss") v += 4.5 * Math.min(1, t / 15);
-    } else if (f.kind === "service_errors") {
-      if (n.name === f.target && metric === "error_rate") v += 0.09 * Math.min(1, t / 20);
+    const isFeederNode = ["substation_feeder_b", "ccp_phc_01", "ccp_phc_02", "ccp_phc_03", "district_store_01", "inverter_01", "ilr_unit_01"].includes(n.name);
+    const isTowerNode = ["cell_tower_block_c", "ccp_phc_04", "ccp_phc_05", "ccp_phc_06", "gateway_01"].includes(n.name);
+    if (f.kind === "feeder_power_drop" && isFeederNode) {
+      if (metric === "grid_power_up") v = 0.0;
+      if (metric === "inverter_battery_pct") v = clamp(94 - p * 78, 12, 98);
+      if (metric === "ilr_temp_c") v += p * 3.6;
+    } else if (f.kind === "cellular_blackout" && isTowerNode) {
+      if (metric === "wan_packet_loss_pct") v = 42.0 + Math.abs(noise) * 8;
+      if (metric === "wan_latency_ms") v = 890 + Math.abs(noise) * 120;
+      if (metric === "modem_rssi_dbm") v = -106 + noise * 2;
+    } else if (f.kind === "compressor_drift" && (n.name === f.target || n.name === "district_store_01")) {
+      if (metric === "ilr_temp_c") v += p * 2.9;
+      if (metric === "compressor_duty_pct") v += p * 48;
+    } else if (f.kind === "latency_ramp" && n.name === f.target && metric === "rtt") {
+      v += Math.min(190, t * 1.45);
+    } else if (f.kind === "cpu_spike" && n.name === f.target && metric === "cpu") {
+      v += 52 * Math.min(1, t / 10);
     }
   }
-  if (metric === "cpu" || metric === "mem" || metric === "disk") v = clamp(v, 0.5, 99.6);
+  if (metric === "compressor_duty_pct" || metric === "inverter_battery_pct" || metric === "wan_packet_loss_pct" || metric === "cpu" || metric === "mem" || metric === "disk") {
+    v = clamp(v, 0, 100);
+  }
   if (metric === "error_rate") v = clamp(v, 0, 1);
   return Math.round(v * 1000) / 1000;
 }
@@ -267,11 +304,17 @@ interface Inc {
   resolved: number | null;
 }
 function incidentFor(f: Fault): Inc {
-  const delay = f.kind === "login_spray" ? 8_000 : 25_000;
+  const delay = f.kind === "poll_spoof" || f.kind === "login_spray" ? 8_000 : 25_000;
   const affected =
-    f.kind === "latency_ramp" ? ["api", "checkout", "web", "api-01", "api-02"] : f.kind === "memory_leak" ? ["queue"] : [];
-  const root = f.kind === "login_spray" ? "auth" : f.target;
-  const quiet = f.kind === "login_spray" ? 20_000 : 45_000;
+    f.kind === "feeder_power_drop"
+      ? ["ccp_phc_01", "ccp_phc_02", "ccp_phc_03", "district_store_01"]
+      : f.kind === "cellular_blackout"
+        ? ["ccp_phc_04", "ccp_phc_05", "ccp_phc_06", "gateway_01"]
+        : f.kind === "compressor_drift"
+          ? ["district_store_01"]
+          : [];
+  const root = f.kind === "login_spray" ? "evin-sync" : f.target;
+  const quiet = 35_000;
   return { id: f.incident, fault: f, root, affected, opened: f.start + delay, resolved: f.end < Infinity ? f.end + quiet : null };
 }
 function incidentsUntil(ms: number): Inc[] {
@@ -294,78 +337,80 @@ const acked = new Set<string>();
 
 function evidenceFor(inc: Inc, ms: number): Evidence {
   const f = inc.fault;
-  const rn = byName[inc.root];
   const short = (s: string) => `${s.split(":")[0]}·${s.split(":")[1].slice(0, 4)}`;
-  if (f.kind === "latency_ramp") {
-    const rtt = value(byName[f.target], "rtt", Math.min(ms, f.end - 1));
+  if (f.kind === "feeder_power_drop") {
+    const ilr = value(byName["district_store_01"], "ilr_temp_c", Math.min(ms, f.end - 1));
+    const batt = value(byName["substation_feeder_b"], "inverter_battery_pct", Math.min(ms, f.end - 1));
     const sig = [
-      { src: S(f.target), metric: "rtt", stat: "p95", value: rtt * 1.2, baseline: 22.4, z: 7.4, layer: "L1", onset_ts: iso(f.start + 10_000), weight: 0.46 },
-      { src: S("api"), metric: "error_rate", stat: "avg", value: 0.081, baseline: 0.004, z: 4.8, layer: "L1", onset_ts: iso(f.start + 94_000), weight: 0.3 },
-      { src: S("web"), metric: "rtt", stat: "p95", value: 410, baseline: 86, z: 3.6, layer: "L1", onset_ts: iso(f.start + 101_000), weight: 0.24 },
+      { src: S("substation_feeder_b"), metric: "grid_power_up", stat: "min", value: 0, baseline: 1.0, z: -8.1, layer: "L1", onset_ts: iso(f.start + 5_000), weight: 0.45 },
+      { src: S("district_store_01"), metric: "ilr_temp_c", stat: "max", value: ilr, baseline: 4.3, z: 5.4, layer: "L1", onset_ts: iso(f.start + 35_000), weight: 0.32 },
+      { src: S("substation_feeder_b"), metric: "inverter_battery_pct", stat: "min", value: batt, baseline: 94, z: -4.2, layer: "L1", onset_ts: iso(f.start + 25_000), weight: 0.23 },
     ];
     return {
-      incident: inc.id, priority: "P2", title: `Upstream link degradation on link·${S(f.target).slice(5, 9)}`, root_cause: S(f.target),
-      root_role: "uplink", affected: inc.affected.map(S), signals: sig, layers_agreeing: ["L1", "L2", "L3"], persistence: 1,
-      rule: "upstream_link_degradation", confidence: 0.91, confidence_parts: { magnitude: 0.46, agreement: 0.3, persistence: 0.2 },
-      action: { key: "failover_uplink", text: `Check link ${short(S(f.target))} or fail over to the secondary uplink`, reversible: true, rollback_key: "failback_uplink", requires_role: "tenant-admin", max_blast_radius: 6, executable: true },
-      why: `Link ${short(S(f.target))} rtt p95 rose 84 s before 5 dependent component(s) degraded`,
+      incident: inc.id, priority: "P1", title: `Substation feeder power outage on ${short(S("substation_feeder_b"))}`, root_cause: S("substation_feeder_b"),
+      root_role: "feeder", affected: inc.affected.map(S), signals: sig, layers_agreeing: ["L1", "L2", "L3"], persistence: 1,
+      rule: "dispatch_mobile_cold_box", confidence: 0.93, confidence_parts: { magnitude: 0.48, agreement: 0.3, persistence: 0.2 },
+      action: { key: "dispatch_mobile_cold_box", text: `Dispatch insulated mobile cold box to ${short(S("substation_feeder_b"))} CCPs and transfer vaccine stock`, reversible: true, rollback_key: "recall_mobile_cold_box", requires_role: "tenant-admin", max_blast_radius: 12, executable: true },
+      why: "4 Cold Chain Points on Feeder B lost grid power and showed +1.8°C ILR drift; root cause traced to Substation Feeder B outage rather than individual refrigerator faults. Backup batteries averaging 64% (est. 3.5 hrs remaining)",
       trace: [
-        { step: "detect", layer: "L1", detail: `${short(S(f.target))} rtt z=7.4 vs baseline 22.4 (persistence 100%)` },
-        { step: "detect", layer: "L1", detail: `${short(S("api"))} error_rate z=4.8 vs baseline 0.004 (persistence 67%)` },
-        { step: "corroborate", layer: "L2", detail: "Half-Space Trees score 0.94 > p99 0.81" },
-        { step: "corroborate", layer: "L3", detail: "autoencoder reconstruction error above p99; rtt explains 71%" },
-        { step: "correlate", detail: "3 alert(s) on 3 component(s) within +/-120 s and graph distance <= 2", members: 3 },
-        { step: "root_cause", chosen: S(f.target), rejected: [{ src: S("api"), why: `depends on ${S(f.target)}; onset +84 s` }, { src: S("web"), why: `depends on ${S("api")}; onset +91 s` }] },
-        { step: "playbook", rule: "upstream_link_degradation", matched: ["root_kind=link", "root_metric=rtt", "impacted=error_rate", "impacted=rtt"] },
-        { step: "policy", detail: "reversible=yes, blast radius 5 <= 6, requires tenant-admin" },
+        { step: "detect", layer: "L1", detail: `${short(S("substation_feeder_b"))} grid_power_up z=-8.1 vs baseline 1.0 (persistence 100%)` },
+        { step: "detect", layer: "L1", detail: `${short(S("district_store_01"))} ilr_temp_c=${ilr.toFixed(1)}°C vs baseline 4.3°C` },
+        { step: "corroborate", layer: "L2", detail: "Half-Space Trees score 0.95 > p99 0.81" },
+        { step: "corroborate", layer: "L3", detail: "autoencoder reconstruction error above p99; grid_power_up explains 74%" },
+        { step: "correlate", detail: "5 alert(s) on 5 component(s) within +/-120 s and graph distance <= 2", members: 5 },
+        { step: "root_cause", chosen: S("substation_feeder_b"), rejected: [{ src: S("ccp_phc_01"), why: `powered_by ${S("substation_feeder_b")}; onset +20 s` }, { src: S("district_store_01"), why: `powered_by ${S("substation_feeder_b")}; onset +30 s` }] },
+        { step: "playbook", rule: "dispatch_mobile_cold_box", matched: ["root_kind=device", "root_metric=grid_power_up", "impacted=ilr_temp_c"] },
+        { step: "policy", detail: "reversible=yes, blast radius 5 <= 12, requires tenant-admin" },
       ],
       suppressed: [
-        { src: S("api"), metric: "error_rate", reason: `absorbed into ${inc.id}` },
-        { src: S("web"), metric: "rtt", reason: `absorbed into ${inc.id}` },
-        { src: S("api-01"), metric: "cpu", reason: `absorbed into ${inc.id}` },
-        { src: S("checkout"), metric: "rtt", reason: "persistence 1/2 of last 3 windows" },
+        { src: S("ccp_phc_01"), metric: "ilr_temp_c", reason: `absorbed into ${inc.id}` },
+        { src: S("ccp_phc_02"), metric: "ilr_temp_c", reason: `absorbed into ${inc.id}` },
+        { src: S("ccp_phc_03"), metric: "grid_power_up", reason: `absorbed into ${inc.id}` },
       ],
-      noise: { raw_alerts: 7, incidents: 1 }, blast_radius: 5,
+      noise: { raw_alerts: 9, incidents: 1 }, blast_radius: 5,
     };
   }
-  if (f.kind === "memory_leak") {
+  if (f.kind === "cellular_blackout") {
     return {
-      incident: inc.id, priority: "P3", title: `Memory leak on host·${S(f.target).slice(2, 6)}`, root_cause: S(f.target), root_role: rn.role,
-      affected: [S("queue")], layers_agreeing: ["L1", "L3"], persistence: 1, rule: "memory_leak", confidence: 0.78,
-      confidence_parts: { magnitude: 0.38, agreement: 0.2, persistence: 0.2 },
+      incident: inc.id, priority: "P2", title: `Cellular backhaul degradation on ${short(S("cell_tower_block_c"))}`, root_cause: S("cell_tower_block_c"), root_role: "cell_tower",
+      affected: inc.affected.map(S), layers_agreeing: ["L1", "L2"], persistence: 1, rule: "alert_telecom_apn_failover", confidence: 0.84,
+      confidence_parts: { magnitude: 0.44, agreement: 0.2, persistence: 0.2 },
       signals: [
-        { src: S(f.target), metric: "mem", stat: "avg", value: value(rn, "mem", ms), baseline: 49.5, z: 6.1, layer: "L1", onset_ts: iso(f.start + 20_000), weight: 0.72 },
-        { src: S("queue"), metric: "rtt", stat: "p95", value: 42, baseline: 9, z: 3.3, layer: "L1", onset_ts: iso(f.start + 98_000), weight: 0.28 },
+        { src: S("cell_tower_block_c"), metric: "wan_packet_loss_pct", stat: "avg", value: 42.0, baseline: 0.2, z: 7.2, layer: "L1", onset_ts: iso(f.start + 10_000), weight: 0.65 },
+        { src: S("ccp_phc_04"), metric: "wan_latency_ms", stat: "p95", value: 890, baseline: 46, z: 4.5, layer: "L1", onset_ts: iso(f.start + 20_000), weight: 0.35 },
       ],
-      action: { key: "restart_service", text: `Restart the leaking service on ${short(S(f.target))} during low traffic`, reversible: false, rollback_key: "none", requires_role: "tenant-admin", max_blast_radius: 3, executable: true },
-      why: `${short(S(f.target))} mem rose steadily for ${Math.round((Math.min(ms, f.end) - f.start) / 1000)} s with no matching traffic increase`,
+      action: { key: "alert_telecom_apn_failover", text: `Trigger secondary SIM/APN failover across CCPs on ${short(S("cell_tower_block_c"))}`, reversible: true, rollback_key: "failback_primary_apn", requires_role: "tenant-admin", max_blast_radius: 12, executable: true },
+      why: `4 CCPs connected via ${short(S("cell_tower_block_c"))} experienced 42.0% packet loss and stale heartbeats (>60s); local gateways are buffering telemetry in SQLite outbox with zero data loss`,
       trace: [
-        { step: "detect", layer: "L1", detail: `${short(S(f.target))} mem z=6.1 vs baseline 49.5 (persistence 100%)` },
-        { step: "corroborate", layer: "L3", detail: "autoencoder reconstruction error above p99; mem explains 83%" },
-        { step: "correlate", detail: "2 alert(s) on 2 component(s) within +/-120 s and graph distance <= 2", members: 2 },
-        { step: "root_cause", chosen: S(f.target), rejected: [{ src: S("queue"), why: `depends on ${S(f.target)}; onset +78 s` }] },
-        { step: "playbook", rule: "memory_leak", matched: ["root_kind=host", "root_metric=mem", "trend=rising"] },
-        { step: "policy", detail: "reversible=no (restart), blast radius 2 <= 3, requires tenant-admin" },
+        { step: "detect", layer: "L1", detail: `${short(S("cell_tower_block_c"))} wan_packet_loss_pct z=7.2 vs baseline 0.2%` },
+        { step: "corroborate", layer: "L2", detail: "Half-Space Trees score 0.89 > p99 0.80" },
+        { step: "correlate", detail: "4 alert(s) on 4 CCPs within +/-120 s and graph distance <= 2", members: 4 },
+        { step: "root_cause", chosen: S("cell_tower_block_c"), rejected: [{ src: S("ccp_phc_04"), why: `routes_via ${S("cell_tower_block_c")}; onset +10 s` }] },
+        { step: "playbook", rule: "alert_telecom_apn_failover", matched: ["root_kind=link", "root_metric=wan_packet_loss_pct"] },
+        { step: "policy", detail: "reversible=yes, blast radius 4 <= 12, requires tenant-admin" },
       ],
-      suppressed: [{ src: S("queue"), metric: "rtt", reason: `absorbed into ${inc.id}` }], noise: { raw_alerts: 3, incidents: 1 }, blast_radius: 2,
+      suppressed: [{ src: S("ccp_phc_05"), metric: "wan_packet_loss_pct", reason: `absorbed into ${inc.id}` }], noise: { raw_alerts: 6, incidents: 1 }, blast_radius: 4,
     };
   }
-  const ip = code("ip", "203.0.113.77");
   return {
-    incident: inc.id, priority: "P1", title: "Login attack (spray) on svc·" + S("auth").slice(4, 8), root_cause: ip, root_role: "external ip",
-    affected: [S("auth")], layers_agreeing: ["L0"], persistence: 1, rule: "auth_attack", confidence: 0.86,
-    confidence_parts: { magnitude: 0.48, agreement: 0.1, persistence: 0.2 },
-    signals: [{ src: ip, metric: "login_spray", stat: "count", value: 46, baseline: null, z: null, layer: "L0", onset_ts: iso(f.start + 3_000), weight: 1, category: "auth", pattern: "spray" }],
-    action: { key: "block_source_ip", text: `Block source ${short(ip)} at the edge for 1 h`, reversible: true, rollback_key: "unblock_source_ip", requires_role: "tenant-admin", max_blast_radius: 1, executable: true },
-    why: `${short(ip)} failed logins for 23 distinct users in 60 s (risk 0.96, isolation forest + rules)`,
-    trace: [
-      { step: "detect", layer: "L0", detail: `spray from ${short(ip)}: 46 fails, 23 users, risk 0.96` },
-      { step: "correlate", detail: "1 alert(s) on 1 component(s)", members: 1 },
-      { step: "root_cause", chosen: ip, rejected: [] },
-      { step: "playbook", rule: "auth_attack", matched: ["category=auth", "pattern=spray"] },
-      { step: "policy", detail: "reversible=yes, blast radius 1 <= 1, requires tenant-admin" },
+    incident: inc.id, priority: "P2", title: `ILR compressor thermal drift on ${short(S("ilr_unit_01"))}`, root_cause: S("ilr_unit_01"), root_role: "ilr",
+    affected: [S("district_store_01")], layers_agreeing: ["L1", "L2", "L3"], persistence: 1, rule: "schedule_compressor_maintenance", confidence: 0.88,
+    confidence_parts: { magnitude: 0.38, agreement: 0.3, persistence: 0.2 },
+    signals: [
+      { src: S("ilr_unit_01"), metric: "ilr_temp_c", stat: "max", value: 7.4, baseline: 4.3, z: 5.8, layer: "L1", onset_ts: iso(f.start + 10_000), weight: 0.62 },
+      { src: S("ilr_unit_01"), metric: "compressor_duty_pct", stat: "avg", value: 84.0, baseline: 36.0, z: 4.9, layer: "L1", onset_ts: iso(f.start + 10_000), weight: 0.38 },
     ],
-    suppressed: [], noise: { raw_alerts: 4, incidents: 1 }, blast_radius: 1,
+    action: { key: "schedule_compressor_maintenance", text: `Schedule cold-chain technician inspection for ${short(S("ilr_unit_01"))} compressor/thermostat`, reversible: true, rollback_key: "cancel_compressor_maintenance", requires_role: "tenant-admin", max_blast_radius: 6, executable: true },
+    why: `Gradual thermal drift on ${short(S("ilr_unit_01"))} (ilr_temp_c=7.4°C vs baseline 4.3°C, z=5.8) with compressor_duty_pct=84.0% and no power or door-open event`,
+    trace: [
+      { step: "detect", layer: "L1", detail: `${short(S("ilr_unit_01"))} ilr_temp_c z=5.8 vs baseline 4.3°C` },
+      { step: "corroborate", layer: "L3", detail: "autoencoder reconstruction error above p99; compressor_duty_pct explains 64%" },
+      { step: "correlate", detail: "2 alert(s) on 2 component(s)", members: 2 },
+      { step: "root_cause", chosen: S("ilr_unit_01"), rejected: [] },
+      { step: "playbook", rule: "schedule_compressor_maintenance", matched: ["root_kind=device", "root_metric=ilr_temp_c", "pattern=thermal_drift"] },
+      { step: "policy", detail: "reversible=yes, blast radius 2 <= 6, requires tenant-admin" },
+    ],
+    suppressed: [], noise: { raw_alerts: 3, incidents: 1 }, blast_radius: 2,
   };
 }
 
@@ -383,20 +428,16 @@ function incidentRow(inc: Inc, ms: number): IncidentRow & { evidence: Evidence }
 
 // ------------------------------------------------------------------ events / security / privacy
 const TEMPLATES = [
-  { t: "GET /api/v<num>/orders/<num> <num> <num>ms", level: "info", cat: "access", w: 40 },
-  { t: "POST /api/v<num>/checkout user=<u:code> status=<num>", level: "info", cat: "access", w: 22 },
-  { t: "Accepted password for <u:code> from <ip:code> port <num>", level: "info", cat: "auth", w: 6 },
-  { t: "Failed password for <u:code> from <ip:code> port <num>", level: "warning", cat: "auth", w: 3 },
-  { t: "connection to <h:code> timed out after <num>ms", level: "error", cat: "app", w: 2 },
-  { t: "using credentials token=<secret:github_token>", level: "warning", cat: "app", w: 1 },
-  { t: "retrying upstream <svc:code> attempt <num>/<num>", level: "warning", cat: "app", w: 3 },
-  { t: "slow query took <num>ms on <h:code>", level: "warning", cat: "db", w: 2 },
-  { t: "payment gateway responded <num> for order <uuid>", level: "error", cat: "app", w: 1 },
-  { t: "contact <person> at <u:code> about invoice <num>", level: "info", cat: "app", w: 1 },
-  { t: "aws key <secret:aws_access_key> loaded for backup job", level: "warning", cat: "app", w: 1 },
+  { t: "Modbus poll ok on <dev:code> operator_id=<op:code> in <num>ms", level: "info", cat: "coldchain", w: 40 },
+  { t: "POST /api/evin/telemetry <num> <num>ms", level: "info", cat: "network", w: 22 },
+  { t: "beneficiary=<secret:patient_pii> abha=<secret:abha_id> phone=<person>", level: "error", cat: "coldchain", w: 2 },
+  { t: "dial error apn_pass=<secret:sim_apn_cred> logger_id=<dev:code>", level: "warning", cat: "network", w: 3 },
+  { t: "Unauthorized Modbus/HTTP poll coil_read=<num> from <ip:code>", level: "warning", cat: "security", w: 2 },
+  { t: "door sensor pulse on <h:code> took <num>s for operator=<op:code>", level: "info", cat: "coldchain", w: 4 },
+  { t: "inverter voltage sag detected on <h:code>", level: "error", cat: "power", w: 1 },
 ];
-const RULES = ["email", "ipv4", "github_token", "aws_access_key", "jwt", "password_kv", "high_entropy", "person_name", "private_key"];
-const RULE_W = [30, 26, 6, 3, 9, 7, 8, 9, 1];
+const RULES = ["patient_pii", "sim_apn_cred", "abha_id", "person_name", "ipv4", "aws_access_key", "password_kv", "high_entropy"];
+const RULE_W = [22, 18, 12, 18, 14, 5, 6, 5];
 
 function levelBoost(ms: number): number {
   return faultsAt(ms).some((f) => active(f, ms) && f.kind === "latency_ramp" && ms - f.start > 65_000) ? 4 : 1;
@@ -410,9 +451,9 @@ function eventsAt(ms: number): EventRow[] {
     if (tp.level === "error") c *= levelBoost(w);
     if (tp.cat === "auth" && tp.level === "warning" && faultsAt(w).some((f) => f.kind === "login_spray" && active(f, w))) c += 40;
     if (c <= 0) return;
-    const red = (tp.t.match(/<(u|ip|h|svc|secret|person)/g) || []).length * c;
+    const red = (tp.t.match(/<(u|ip|h|svc|dev|op|secret|person)/g) || []).length * c;
     out.push({
-      src: tp.cat === "auth" ? S("auth") : tp.cat === "db" ? S("db") : S(["web", "api", "checkout"][i % 3]),
+      src: tp.cat === "coldchain" ? S("district_store_01") : tp.cat === "power" ? S("substation_feeder_b") : S("gateway_01"),
       template_id: (fnv(tp.t) >>> 0).toString(16).slice(0, 8), event_ts: iso(w), category: tp.cat, level: tp.level,
       template: tp.t, count: c, redacted: red, payload_id: uuidish(w + i), collector_id: "col-ac01",
     });
@@ -435,14 +476,14 @@ function findingsBetween(t0: number, t1: number): Finding[] {
         pattern, severity, risk, layer: "L0", fail_count: 8 + Math.round(r * 30), distinct_users: pattern === "spray" ? 14 + Math.round(r * 12) : 1,
         window_s: 60, payload_id: uuidish(w), ...extra,
       });
-    if (spray && (w / WIN) % 2 === 0) add("spray", "critical", 0.96, "203.0.113.77");
-    if (r > 0.9) add("brute_force", "high", 0.71, "198.51.100." + Math.floor(r * 200));
+    if (spray && (w / WIN) % 2 === 0) add("poll_spoof", "critical", 0.94, "203.0.113.77", { category: "security" });
+    if (r > 0.9) add("poll_spoof", "high", 0.78, "198.51.100." + Math.floor(r * 200), { category: "security" });
     else if (r > 0.82) add("brute_force", "medium", 0.52, "192.0.2." + Math.floor(r * 90));
-    else if (r < 0.025) add("success_after_failures", "critical", 0.93, "198.51.100.23");
+    else if (r < 0.025) add("thermal_excursion", "critical", 0.93, "198.51.100.23", { category: "thermal", src: S("ilr_unit_01"), metric: "ilr_temp_c", value: 8.4, threshold: 8.0 });
     else if (r < 0.1)
       out.push({
-        finding_id: uuidish(w + 7), event_ts: iso(w), breach_ts: iso(w - 15000), src: S(["api", "web", "checkout"][Math.floor(r * 30) % 3]),
-        category: "threshold", pattern: "threshold_breach", severity: "low", risk: 0.3, layer: "T", metric: "rtt", value: 210, threshold: 200, payload_id: uuidish(w),
+        finding_id: uuidish(w + 7), event_ts: iso(w), breach_ts: iso(w - 15000), src: S("cell_tower_block_c"),
+        category: "connectivity", pattern: "cellular_degradation", severity: "medium", risk: 0.45, layer: "T", metric: "wan_packet_loss_pct", value: 36, threshold: 30, payload_id: uuidish(w),
       });
   }
   return out.reverse();
@@ -451,7 +492,7 @@ function findingsBetween(t0: number, t1: number): Finding[] {
 // ------------------------------------------------------------------ public mock API
 let demoStart = Date.now();
 export const mock = {
-  me: () => ({ email: "admin@acme.test", tenant: "acme", role: "tenant-admin", tenant_name: "Acme Retail", region: "ap-south", regions_connected: ["ap-south", "eu-west"] }),
+  me: () => ({ email: "admin@acme.test", tenant: "acme", role: "tenant-admin", tenant_name: "Pune District Vaccine Store (eVIN)", region: "ap-south", regions_connected: ["ap-south", "eu-west"] }),
 
   topology(ms = Date.now()): Topology {
     return {
@@ -788,12 +829,10 @@ export const mock = {
   scenarios() {
     return {
       scenarios: [
-        { kind: "latency_ramp", label: "Upstream latency ramp", target: "uplink-1" },
-        { kind: "cpu_spike", label: "CPU saturation", target: "api-03" },
-        { kind: "packet_loss", label: "Packet loss burst", target: "wan-pune" },
-        { kind: "service_errors", label: "Checkout error spike", target: "checkout" },
-        { kind: "memory_leak", label: "Memory leak", target: "worker-02" },
-        { kind: "login_spray", label: "Password spray", target: "auth" },
+        { kind: "feeder_power_drop", label: "Feeder B Power Drop", target: "substation_feeder_b" },
+        { kind: "cellular_blackout", label: "Cell Tower Block-C Blackout", target: "cell_tower_block_c" },
+        { kind: "compressor_drift", label: "ILR Compressor Drift", target: "ilr_unit_01" },
+        { kind: "poll_spoof", label: "Modbus/HTTP Poll Spoof", target: "gateway_01" },
       ],
       status: { site: "acme", active: faultsAt(Date.now()).filter((f) => active(f, Date.now())).map((f) => ({ kind: f.kind, target: f.target })) },
     };

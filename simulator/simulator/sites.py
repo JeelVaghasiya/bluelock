@@ -23,6 +23,12 @@ class Site:
     service_storage: dict[str, str] = field(default_factory=dict)  # service -> storage device it uses
     service_switch: dict[str, str] = field(default_factory=dict)  # service -> network device it routes through
     double_scraped: list[str] = field(default_factory=list)  # hosts reported by two agents (duplicate samples)
+    # eVIN cold-chain topology entities
+    evin_feeder: str = "substation_feeder_b"
+    evin_feeder_ccps: list[str] = field(default_factory=lambda: ["ccp_phc_01", "ccp_phc_02", "ccp_phc_03", "district_store_01"])
+    evin_tower: str = "cell_tower_block_c"
+    evin_tower_ccps: list[str] = field(default_factory=lambda: ["ccp_phc_04", "ccp_phc_05", "ccp_phc_06"])
+    evin_units: list[str] = field(default_factory=lambda: ["ilr_unit_01", "freezer_unit_01"])
 
 
 SITES: dict[str, Site] = {

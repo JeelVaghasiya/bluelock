@@ -47,7 +47,7 @@ async def amain() -> None:
     stores = open_stores(s.data_dir)
     c = Counters()
 
-    topo_kinds = {"host": "h", "link": "link", "device": "dev"}
+    topo_kinds = {"host": "h", "link": "link", "device": "dev", "svc": "svc"}
     known = {n["name"]: topo_kinds[n.get("kind")] for n in (s.topology.get("nodes") or [])
              if n.get("kind") in topo_kinds}
     pseudo = Pseudonymizer(s.hmac_key, known, on_new=stores.state.remember_code)
@@ -57,6 +57,7 @@ async def amain() -> None:
     sec = s.cfg.get("security") or {}
     red = s.cfg.get("redaction") or {}
     snd = s.cfg.get("sender") or {}
+    fp = s.cfg.get("fast_path") or {}
 
     collect = Collect(stores.raw, q["collect"], c)
     filt = Filter(q["collect"], q["parsed"], c, s.src_tz)
@@ -66,10 +67,13 @@ async def amain() -> None:
     agg = Aggregate(q["clean"], q["agg"], WindowAggregator(s.src_tz, s.window_s, float(s.cfg.get("grace_s", 0.5)),
                                                            float(s.cfg.get("late_horizon_s", 120)), c))
     analyse = Analyse(q["agg"], q["records"], c,
-                      FastPath(s.threshold_for, int((s.cfg.get("fast_path") or {}).get("consecutive_samples", 3))),
+                      FastPath(s.threshold_for, int(fp.get("consecutive_samples", 3)),
+                               door_open_suppress_s=float(fp.get("door_open_suppress_s", 120)),
+                               thermal_drift_duty_pct=float(fp.get("thermal_drift_duty_pct", 65.0))),
                       SecurityL0(int(sec.get("window_s", 60)), int(sec.get("brute_force_fails", 10)),
                                  int(sec.get("spray_distinct_users", 5)), int(sec.get("success_after_fails", 5)),
-                                 float(sec.get("login_flood_rate", 100))),
+                                 float(sec.get("login_flood_rate", 100)),
+                                 int(sec.get("poll_spoof_threshold", 5))),
                       s.src_tz)
     tx = Transmit(stores, c, ingest_base=s.ingest_base, ca_file=str(s.ca_file), cert=s.client_cert,
                   timeout_s=float(snd.get("timeout_s", 5)), backoff_max_s=float(snd.get("backoff_max_s", 10)),
